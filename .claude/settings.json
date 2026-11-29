@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(python src/manage.py test)",
+      "Bash(python src/manage.py test *)",
+      "Bash(python src/manage.py check)",
+      "Bash(python src/manage.py check *)",
+      "Bash(python src/manage.py makemigrations --check --dry-run)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "Bash(python src/manage.py makemigrations *)",
+      "Bash(python src/manage.py migrate *)",
+      "Bash(pip install *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./src/assets/migrations/0001_initial.py)",
+      "Edit(./src/assets/migrations/0002_alter_assetmovement_options.py)",
+      "Edit(./src/assets/migrations/0003_create_roles.py)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(rm -rf *)",
+      "Bash(curl *)",
+      "Bash(wget *)"
+    ]
+  }
+}

@@ -56,3 +56,5 @@ Thumbs.db
 .coverage
 htmlcov/
 .pytest_cache/
+# --- Claude Code: overrides personales (no se versionan) ---
+.claude/settings.local.json
