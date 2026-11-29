@@ -52,6 +52,9 @@ y CIS Control 1. No es un sistema certificado para planta.
 
 ## Pendientes conocidos (backlog)
 
+- Paginacion
+- Filtro de ultima zona conocida.
+- Autorizacion en lecturas
 - Fase 6: LOGGING a archivo de eventos de seguridad (403, login fallido) con usuario e IP,
   pensado como fuente para Wazuh/SOC.
 - Adaptador de PostgreSQL y validación del despliegue con `DATABASE_URL`.
