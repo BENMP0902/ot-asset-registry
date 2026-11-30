@@ -13,6 +13,7 @@ junto al campo correcto.
 from django import forms
 
 from .models import AssetType, Zone
+from .services import STATUS_ACTIVE, STATUS_DECOMMISSIONED
 
 
 class AssetRegisterForm(forms.Form):
@@ -48,3 +49,30 @@ class DecommissionForm(forms.Form):
         label="Motivo de la baja", max_length=500,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
+
+
+class AssetFilterForm(forms.Form):
+    """
+    RF-04: filtros del listado (GET). Los nombres de campo son los parámetros de la query
+    string en español (q, estado) para no romper enlaces guardados; la vista los traduce
+    a los kwargs en inglés del servicio.
+    """
+
+    QUERY_MAX_LENGTH = 100
+
+    # Sin max_length en el campo: un texto largo no debe invalidar el formulario,
+    # se recorta en clean_q (mismo comportamiento que antes del refactor).
+    q = forms.CharField(
+        label="Buscar", required=False,
+        widget=forms.SearchInput(attrs={"maxlength": QUERY_MAX_LENGTH,
+                                        "placeholder": "Etiqueta o nombre"}),
+    )
+    estado = forms.ChoiceField(
+        label="Estado", required=False,
+        choices=[("", "Todos"), (STATUS_ACTIVE, "Activos"), (STATUS_DECOMMISSIONED, "Dados de baja")],
+    )
+
+    def clean_q(self):
+        # Acotar la longitud limita el costo del LIKE; recortar (y no rechazar) evita
+        # castigar al usuario por pegar un texto largo.
+        return self.cleaned_data["q"].strip()[: self.QUERY_MAX_LENGTH]

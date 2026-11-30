@@ -113,3 +113,46 @@ class ServiceTests(TestCase):
         self.assertEqual([a.tag for a in report["sin_alta"]], ["SIN-ALTA"])
         self.assertEqual([a.tag for a in report["dados_de_baja"]], ["BAJA"])
         self.assertNotIn(active.tag, [a.tag for a in report["sin_alta"]])
+
+    # --- search_assets (RF-04) ---
+
+    def test_search_assets_requires_view_permission(self):
+        nobody = make_user("sin_grupo")
+        for label, user in [("anónimo", AnonymousUser()), ("sin grupo", nobody)]:
+            with self.subTest(label), self.assertRaises(PermissionDenied):
+                services.search_assets(user=user)
+        for label, user in [("operador", self.operator), ("admin", self.admin_user)]:
+            with self.subTest(label):
+                self.assertEqual(list(services.search_assets(user=user)), [])
+
+    def test_search_assets_by_text(self):
+        self.register(tag="VFD-010")
+        services.register_asset(user=self.admin_user, tag="TAB-020", name="Tablero principal",
+                                asset_type=self.asset_type, zone=self.z1)
+        cases = [("vfd", ["VFD-010"]), ("tablero", ["TAB-020"]), ("", ["TAB-020", "VFD-010"])]
+        for q, expected in cases:
+            with self.subTest(q=q):
+                tags = [a.tag for a in services.search_assets(user=self.operator, q=q)]
+                self.assertEqual(sorted(tags), expected)
+
+    def test_search_assets_by_status(self):
+        self.register(tag="ACTIVO")
+        retired = self.register(tag="BAJA")
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Fin de vida útil")
+        Asset.objects.create(tag="SIN-ALTA", name="x", asset_type=self.asset_type)
+        cases = [(services.STATUS_ACTIVE, ["ACTIVO"]),
+                 (services.STATUS_DECOMMISSIONED, ["BAJA"]),
+                 ("xyz", ["ACTIVO", "BAJA", "SIN-ALTA"])]          # desconocido: no filtra
+        for status, expected in cases:
+            with self.subTest(status=status):
+                tags = [a.tag for a in services.search_assets(user=self.operator, status=status)]
+                self.assertEqual(sorted(tags), expected)
+
+    def test_search_assets_runs_a_single_query(self):
+        for i in range(5):
+            self.register(tag=f"UPS-{i:03}")
+        qs = services.search_assets(user=self.operator, q="ups", status=services.STATUS_ACTIVE)
+        # El permiso se resuelve al llamar (caché de has_perm); aquí solo se mide el listado
+        with self.assertNumQueries(1):
+            rows = [(a.tag, a.asset_type.name, a.zone_code, a.last_movement_type) for a in qs]
+        self.assertEqual(len(rows), 5)

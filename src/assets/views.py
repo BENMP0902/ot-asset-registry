@@ -13,13 +13,11 @@ y un usuario autenticado sin permiso recibe 403.
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from . import services
-from .forms import AssetRegisterForm, DecommissionForm, RelocateForm
-from .models import MovementType
+from .forms import AssetFilterForm, AssetRegisterForm, DecommissionForm, RelocateForm
 
 
 @login_required
@@ -27,20 +25,14 @@ from .models import MovementType
 @require_http_methods(["GET"])
 def asset_list(request):
     """RF-04: listado con búsqueda y filtro por estado. Una sola consulta para el estado."""
-    assets = services.assets_with_state()
-
-    q = request.GET.get("q", "").strip()[:100]          # acota la longitud de la entrada
-    if q:
-        # icontains genera SQL parametrizado: el texto del usuario nunca se concatena al SQL
-        assets = assets.filter(Q(tag__icontains=q) | Q(name__icontains=q))
-
-    estado = request.GET.get("estado", "")
-    if estado == "activos":
-        assets = assets.filter(last_movement_type__in=[MovementType.CHECK_IN, MovementType.RELOCATION])
-    elif estado == "baja":
-        assets = assets.filter(last_movement_type=MovementType.DECOMMISSION)
-    # Cualquier otro valor de "estado" se ignora: lista blanca, no lista negra.
-
+    form = AssetFilterForm(request.GET or None)
+    form.is_valid()
+    # Tras validar, cleaned_data solo contiene los campos válidos: un "estado" desconocido
+    # desaparece y se ignora sin aviso, igual que antes del refactor.
+    cleaned = form.cleaned_data if form.is_bound else {}
+    q = cleaned.get("q", "")
+    estado = cleaned.get("estado", "")
+    assets = services.search_assets(user=request.user, q=q, status=estado)
     return render(request, "assets/asset_list.html", {"assets": assets, "q": q, "estado": estado})
 
 

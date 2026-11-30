@@ -15,9 +15,14 @@ Convención de errores:
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 
 from .models import Asset, AssetMovement, MovementType
+
+# Valores del filtro de estado tal como viajan en la query string (?estado=...).
+# Van en español porque son interfaz visible y ya existen enlaces guardados con ellos.
+STATUS_ACTIVE = "activos"
+STATUS_DECOMMISSIONED = "baja"
 
 
 # -----------------------------------------------------------------------------
@@ -154,6 +159,26 @@ def assets_with_state():
             zone_name=Subquery(last.values("to_zone__name")[:1]),
         )
     )
+
+
+def search_assets(*, user, q="", status=""):
+    """
+    RF-04: listado filtrado por texto y estado, en una sola consulta.
+
+    Verifica view_asset aquí y no solo en la vista: el servicio es la frontera de confianza
+    (invariante 2), y cualquier otra vista o comando que lo reutilice queda protegido.
+    """
+    _require_perm(user, "view_asset")
+    qs = assets_with_state()
+    if q:
+        # icontains genera SQL parametrizado: el texto del usuario nunca se concatena al SQL
+        qs = qs.filter(Q(tag__icontains=q) | Q(name__icontains=q))
+    if status == STATUS_ACTIVE:
+        qs = qs.filter(last_movement_type__in=[MovementType.CHECK_IN, MovementType.RELOCATION])
+    elif status == STATUS_DECOMMISSIONED:
+        qs = qs.filter(last_movement_type=MovementType.DECOMMISSION)
+    # Cualquier otro valor no filtra: lista blanca, no lista negra.
+    return qs
 
 
 def anomaly_report():
