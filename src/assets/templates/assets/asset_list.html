@@ -3,15 +3,19 @@
 {% block content %}
   <h1>Activos</h1>
 
+  {# Avisos de filtros inválidos: solo textos FIJOS del servidor, nunca form.errors #}
+  {% for warning in filter_warnings %}
+    <p class="msg warning">{{ warning }}</p>
+  {% endfor %}
+
   <form method="get" class="filters">
-    {# {{ q }} se escapa automáticamente: el texto que el usuario escribe nunca se interpreta como HTML #}
-    <input type="search" name="q" value="{{ q }}" placeholder="Etiqueta o nombre" maxlength="100">
-    <select name="estado">
-      <option value="">Todos</option>
-      <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
-      <option value="baja" {% if estado == "baja" %}selected{% endif %}>Dados de baja</option>
-    </select>
+    {# Los widgets de Django escapan value y el texto de cada <option> (anti-XSS) #}
+    {{ form.q.label_tag }} {{ form.q }}
+    {{ form.tipo.label_tag }} {{ form.tipo }}
+    {{ form.zona.label_tag }} {{ form.zona }}
+    {{ form.estado.label_tag }} {{ form.estado }}
     <button type="submit">Filtrar</button>
+    <a href="{% url 'assets:list' %}">Limpiar filtros</a>
   </form>
 
   <table>

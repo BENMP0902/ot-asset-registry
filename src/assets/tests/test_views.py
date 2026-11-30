@@ -8,7 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from assets import services
-from assets.models import Asset, AssetStatus
+from assets.models import Asset, AssetStatus, Zone
 
 from .helpers import make_catalog, make_user
 
@@ -133,3 +133,134 @@ class ViewTests(TestCase):
 
     def test_anomaly_report_is_available_to_operator(self):
         self.assertEqual(self.operator_client.get(reverse("assets:anomalies")).status_code, 200)
+
+    # --- Caracterización de RF-04 (q y estado) ---
+    # Fijan el comportamiento ACTUAL antes del refactor a search_assets/AssetFilterForm:
+    # si el refactor cambia algo observable, estas pruebas lo delatan.
+
+    def listed_tags(self, response):
+        return sorted(a.tag for a in response.context["assets"])
+
+    def test_asset_list_text_search_matches_tag_or_name(self):
+        services.register_asset(user=self.admin_user, tag="VFD-010", name="Variador bomba",
+                                asset_type=self.asset_type, zone=self.z1)
+        services.register_asset(user=self.admin_user, tag="TAB-020", name="Tablero principal",
+                                asset_type=self.asset_type, zone=self.z1)
+        url = reverse("assets:list")
+        cases = [("vfd", ["VFD-010"]),                   # por etiqueta, en minúsculas
+                 ("TABLERO", ["TAB-020"]),               # por nombre, en mayúsculas
+                 ("bomba", ["VFD-010"])]
+        for q, expected in cases:
+            with self.subTest(q=q):
+                response = self.operator_client.get(url, {"q": q})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.listed_tags(response), expected)
+
+    def test_asset_list_filters_by_status(self):
+        self.make_asset("ACT-001")
+        retired = self.make_asset("BAJ-001")
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Fin de vida útil")
+        Asset.objects.create(tag="SIN-001", name="Sin alta", asset_type=self.asset_type)
+        url = reverse("assets:list")
+        cases = [({"estado": "activos"}, ["ACT-001"]),
+                 ({"estado": "baja"}, ["BAJ-001"]),
+                 ({}, ["ACT-001", "BAJ-001", "SIN-001"])]   # "Todos" incluye el activo sin alta
+        for params, expected in cases:
+            with self.subTest(params=params):
+                response = self.operator_client.get(url, params)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.listed_tags(response), expected)
+
+    def test_asset_list_unknown_status_lists_all(self):
+        self.make_asset("ACT-001")
+        retired = self.make_asset("BAJ-001")
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Fin de vida útil")
+        response = self.operator_client.get(reverse("assets:list"), {"estado": "xyz"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.listed_tags(response), ["ACT-001", "BAJ-001"])
+
+    def test_asset_list_long_query_is_truncated(self):
+        response = self.operator_client.get(reverse("assets:list"), {"q": "a" * 150})
+        self.assertEqual(response.status_code, 200)
+        # Se verifica el HTML y no el contexto: el input debe reflejar exactamente 100 caracteres
+        self.assertContains(response, f'value="{"a" * 100}"')
+        self.assertNotContains(response, "a" * 101)
+
+    # --- RF-04 Fase 2: solo responsabilidades HTTP (la semántica ya está en test_services) ---
+
+    WARN_TIPO = "El filtro «Tipo de activo» no es válido y se ignoró."
+    WARN_ZONA = "El filtro «Zona actual» no es válido y se ignoró."
+    WARN_ESTADO = "El filtro «Estado» no es válido y se ignoró."
+
+    def test_asset_list_filters_by_zone_via_get(self):
+        # Smoke test de cableado: el parámetro GET llega hasta el servicio
+        moved = self.make_asset("TAB-Z2")
+        services.relocate_asset(user=self.admin_user, asset=moved, to_zone=self.z2)
+        self.make_asset("TAB-Z1")
+        response = self.operator_client.get(reverse("assets:list"), {"zona": self.z2.pk})
+        self.assertEqual(self.listed_tags(response), ["TAB-Z2"])
+
+    def test_asset_list_invalid_filter_values_are_ignored(self):
+        self.make_asset("TAB-001")
+        bad_values = ["abc", "-1", "1.5", "1 OR 1=1", "999999", "99999999999999999999"]
+        cases = [("tipo", v, self.WARN_TIPO) for v in bad_values]
+        cases += [("zona", v, self.WARN_ZONA) for v in bad_values]
+        cases.append(("estado", "xyz", self.WARN_ESTADO))
+        for field, value, warning in cases:
+            with self.subTest(field=field, value=value):
+                response = self.operator_client.get(reverse("assets:list"), {field: value})
+                self.assertEqual(response.status_code, 200)              # nunca 500
+                self.assertEqual(self.listed_tags(response), ["TAB-001"])  # el filtro se ignoró
+                self.assertContains(response, warning)
+
+    def test_asset_list_invalid_filter_does_not_drop_valid_ones(self):
+        moved = self.make_asset("TAB-Z2")
+        services.relocate_asset(user=self.admin_user, asset=moved, to_zone=self.z2)
+        self.make_asset("TAB-Z1")
+        response = self.operator_client.get(reverse("assets:list"),
+                                            {"tipo": "abc", "zona": self.z2.pk})
+        self.assertEqual(self.listed_tags(response), ["TAB-Z2"])         # la zona válida SÍ se aplicó
+        self.assertContains(response, self.WARN_TIPO)
+        self.assertNotContains(response, self.WARN_ZONA)
+
+    def test_asset_list_warning_does_not_echo_submitted_value(self):
+        marker = "ZZMARK<script>"
+        response = self.operator_client.get(reverse("assets:list"),
+                                            {"tipo": marker, "zona": marker, "estado": marker})
+        self.assertContains(response, self.WARN_TIPO)
+        self.assertNotContains(response, "ZZMARK")                       # ni crudo ni escapado
+
+    def test_asset_list_preserves_selected_filters(self):
+        url = reverse("assets:list")
+        response = self.operator_client.get(url, {"tipo": self.asset_type.pk, "zona": self.z2.pk})
+        form = response.context["form"]
+        self.assertEqual(form["tipo"].value(), self.asset_type.pk)       # value() devuelve el pk
+        self.assertEqual(form["zona"].value(), self.z2.pk)
+        response = self.operator_client.get(url, {"zona": "abc"})
+        self.assertIsNone(response.context["form"]["zona"].value())     # lo inválido no se re-renderiza
+
+    def test_asset_list_zone_filter_query_count_is_constant(self):
+        self.make_asset("TAB-000")
+        url = reverse("assets:list")
+        params = {"tipo": self.asset_type.pk, "zona": self.z1.pk}
+        self.operator_client.get(url, params)                            # calentamiento
+        with CaptureQueriesContext(connection) as before:
+            self.operator_client.get(url, params)
+        for i in range(1, 6):
+            self.make_asset(f"TAB-{i:03}")
+        with CaptureQueriesContext(connection) as after:
+            response = self.operator_client.get(url, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(before), len(after))                        # 1 o 6 activos: mismas consultas
+
+    def test_zone_name_is_escaped_in_filter_select(self):
+        Zone.objects.create(code="Z-XSS", name="<script>alert(1)</script>")
+        response = self.operator_client.get(reverse("assets:list"))
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_operator_can_filter_asset_list(self):
+        response = self.operator_client.get(reverse("assets:list"), {
+            "q": "tab", "tipo": self.asset_type.pk, "zona": self.z1.pk, "estado": "activos",
+        })
+        self.assertEqual(response.status_code, 200)

@@ -15,9 +15,14 @@ Convención de errores:
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 
 from .models import Asset, AssetMovement, MovementType
+
+# Valores del filtro de estado tal como viajan en la query string (?estado=...).
+# Van en español porque son interfaz visible y ya existen enlaces guardados con ellos.
+STATUS_ACTIVE = "activos"
+STATUS_DECOMMISSIONED = "baja"
 
 
 # -----------------------------------------------------------------------------
@@ -154,6 +159,43 @@ def assets_with_state():
             zone_name=Subquery(last.values("to_zone__name")[:1]),
         )
     )
+
+
+def search_assets(*, user, q="", status="", asset_type=None, zone=None):
+    """
+    RF-04: listado filtrado por texto, estado, tipo y zona actual (AND), en una sola consulta.
+
+    Verifica view_asset aquí y no solo en la vista: el servicio es la frontera de confianza
+    (invariante 2), y cualquier otra vista o comando que lo reutilice queda protegido.
+
+    asset_type y zone llegan como INSTANCIAS ya validadas por el formulario, o None.
+    El servicio nunca recibe texto crudo de la URL.
+    """
+    _require_perm(user, "view_asset")
+    qs = assets_with_state()                         # no se modifica: otras vistas dependen de ella
+    if q:
+        # icontains genera SQL parametrizado: el texto del usuario nunca se concatena al SQL
+        qs = qs.filter(Q(tag__icontains=q) | Q(name__icontains=q))
+    if status == STATUS_ACTIVE:
+        qs = qs.filter(last_movement_type__in=[MovementType.CHECK_IN, MovementType.RELOCATION])
+    elif status == STATUS_DECOMMISSIONED:
+        qs = qs.filter(last_movement_type=MovementType.DECOMMISSION)
+    # Cualquier otro valor de status no filtra: lista blanca, no lista negra.
+    if asset_type is not None:
+        qs = qs.filter(asset_type=asset_type)        # FK directa, indexada automáticamente
+    if zone is not None:
+        # Zona ACTUAL = destino del último movimiento (RF-12), NO "alguna vez estuvo en".
+        # filter(movements__to_zone=zone) sería el error clásico: zonas del historial y filas duplicadas.
+        last_zone = (
+            AssetMovement.objects
+            .filter(asset=OuterRef("pk"))            # movimientos de ESTE activo
+            .order_by("-timestamp", "-id")           # mismo desempate que last_movement() (deuda registrada en backlog)
+            .values("to_zone_id")[:1]                # solo el id de la zona del más reciente
+        )
+        # alias() (Django 3.2+) usa la expresión solo en el WHERE, sin agregarla al SELECT.
+        # Un activo dado de baja (to_zone NULL) o sin movimientos nunca coincide: NULL != pk.
+        qs = qs.alias(current_zone_pk=Subquery(last_zone)).filter(current_zone_pk=zone.pk)
+    return qs
 
 
 def anomaly_report():

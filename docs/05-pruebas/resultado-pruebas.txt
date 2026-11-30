@@ -1,4 +1,4 @@
-Found 39 test(s).
+Found 67 test(s).
 Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
@@ -29,6 +29,10 @@ Running migrations:
   Applying assets.0003_create_roles... OK
   Applying sessions.0001_initial... OK
 System check identified no issues (0 silenced).
+test_empty_filter_values_produce_no_warnings (assets.tests.test_forms.AssetFilterFormWarningTests.test_empty_filter_values_produce_no_warnings) ... ok
+test_invalid_filters_produce_exact_fixed_warnings (assets.tests.test_forms.AssetFilterFormWarningTests.test_invalid_filters_produce_exact_fixed_warnings) ... ok
+test_nonexistent_id_gives_same_warning_as_any_invalid_value (assets.tests.test_forms.AssetFilterFormWarningTests.test_nonexistent_id_gives_same_warning_as_any_invalid_value) ... ok
+test_out_of_64bit_range_ids_are_invalid_without_exception (assets.tests.test_forms.AssetFilterFormWarningTests.test_out_of_64bit_range_ids_are_invalid_without_exception) ... ok
 test_asset_and_zone_with_history_are_protected (assets.tests.test_models.LedgerModelTests.test_asset_and_zone_with_history_are_protected) ... ok
 test_asset_without_movements_has_no_state (assets.tests.test_models.LedgerModelTests.test_asset_without_movements_has_no_state) ... ok
 test_bulk_update_and_delete_are_blocked (assets.tests.test_models.LedgerModelTests.test_bulk_update_and_delete_are_blocked) ... ok
@@ -56,21 +60,45 @@ test_register_is_atomic (assets.tests.test_services.ServiceTests.test_register_i
 test_register_requires_permission (assets.tests.test_services.ServiceTests.test_register_requires_permission) ... ok
 test_relocation_origin_is_derived_by_server (assets.tests.test_services.ServiceTests.test_relocation_origin_is_derived_by_server) ... ok
 test_relocation_to_current_zone_is_rejected (assets.tests.test_services.ServiceTests.test_relocation_to_current_zone_is_rejected) ... ok
+test_search_assets_by_status (assets.tests.test_services.ServiceTests.test_search_assets_by_status) ... ok
+test_search_assets_by_text (assets.tests.test_services.ServiceTests.test_search_assets_by_text) ... ok
+test_search_assets_requires_view_permission (assets.tests.test_services.ServiceTests.test_search_assets_requires_view_permission) ... ok
+test_search_assets_runs_a_single_query (assets.tests.test_services.ServiceTests.test_search_assets_runs_a_single_query) ... ok
+test_search_assets_with_all_filters_runs_a_single_query (assets.tests.test_services.ServiceTests.test_search_assets_with_all_filters_runs_a_single_query) ... ok
+test_search_by_asset_type (assets.tests.test_services.ServiceTests.test_search_by_asset_type) ... ok
+test_search_by_zone_excludes_assets_without_checkin (assets.tests.test_services.ServiceTests.test_search_by_zone_excludes_assets_without_checkin) ... ok
+test_search_by_zone_excludes_decommissioned_assets (assets.tests.test_services.ServiceTests.test_search_by_zone_excludes_decommissioned_assets) ... ok
+test_search_by_zone_uses_current_zone_not_history (assets.tests.test_services.ServiceTests.test_search_by_zone_uses_current_zone_not_history) ... ok
+test_search_filters_are_combined_with_and (assets.tests.test_services.ServiceTests.test_search_filters_are_combined_with_and) ... ok
 test_403_page_does_not_leak_internal_permission_names (assets.tests.test_views.ViewTests.test_403_page_does_not_leak_internal_permission_names) ... ok
 test_admin_registers_asset_through_form (assets.tests.test_views.ViewTests.test_admin_registers_asset_through_form) ... ok
 test_anomaly_report_is_available_to_operator (assets.tests.test_views.ViewTests.test_anomaly_report_is_available_to_operator) ... ok
 test_anonymous_is_redirected_to_login (assets.tests.test_views.ViewTests.test_anonymous_is_redirected_to_login) ... ok
+test_asset_list_filters_by_status (assets.tests.test_views.ViewTests.test_asset_list_filters_by_status) ... ok
+test_asset_list_filters_by_zone_via_get (assets.tests.test_views.ViewTests.test_asset_list_filters_by_zone_via_get) ... ok
+test_asset_list_invalid_filter_does_not_drop_valid_ones (assets.tests.test_views.ViewTests.test_asset_list_invalid_filter_does_not_drop_valid_ones) ... ok
+test_asset_list_invalid_filter_values_are_ignored (assets.tests.test_views.ViewTests.test_asset_list_invalid_filter_values_are_ignored) ... ok
+test_asset_list_long_query_is_truncated (assets.tests.test_views.ViewTests.test_asset_list_long_query_is_truncated) ... ok
+test_asset_list_preserves_selected_filters (assets.tests.test_views.ViewTests.test_asset_list_preserves_selected_filters) ... ok
 test_asset_list_query_count_is_constant (assets.tests.test_views.ViewTests.test_asset_list_query_count_is_constant) ... ok
+test_asset_list_text_search_matches_tag_or_name (assets.tests.test_views.ViewTests.test_asset_list_text_search_matches_tag_or_name) ... ok
+test_asset_list_unknown_status_lists_all (assets.tests.test_views.ViewTests.test_asset_list_unknown_status_lists_all) ... ok
+test_asset_list_warning_does_not_echo_submitted_value (assets.tests.test_views.ViewTests.test_asset_list_warning_does_not_echo_submitted_value) ... ok
+test_asset_list_zone_filter_query_count_is_constant (assets.tests.test_views.ViewTests.test_asset_list_zone_filter_query_count_is_constant) ... ok
 test_decommission_requires_reason_then_succeeds (assets.tests.test_views.ViewTests.test_decommission_requires_reason_then_succeeds) ... ok
 test_detail_shows_actions_by_role (assets.tests.test_views.ViewTests.test_detail_shows_actions_by_role) ... ok
 test_logout_requires_post (assets.tests.test_views.ViewTests.test_logout_requires_post) ... ok
+test_operator_can_filter_asset_list (assets.tests.test_views.ViewTests.test_operator_can_filter_asset_list) ... ok
 test_operator_forced_browsing_gets_custom_403 (assets.tests.test_views.ViewTests.test_operator_forced_browsing_gets_custom_403) ... ok
 test_operator_relocates_and_sees_service_errors (assets.tests.test_views.ViewTests.test_operator_relocates_and_sees_service_errors) ... ok
 test_post_without_csrf_token_is_rejected (assets.tests.test_views.ViewTests.test_post_without_csrf_token_is_rejected) ... ok
 test_stored_xss_is_escaped (assets.tests.test_views.ViewTests.test_stored_xss_is_escaped) ... ok
+test_zone_name_is_escaped_in_filter_select (assets.tests.test_views.ViewTests.test_zone_name_is_escaped_in_filter_select) ... ok
+test_filter_form_truncates_q_to_100 (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_truncates_q_to_100) ... ok
+test_filter_form_unknown_status_is_excluded_from_cleaned_data (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_unknown_status_is_excluded_from_cleaned_data) ... ok
 
 ----------------------------------------------------------------------
-Ran 39 tests in 0.549s
+Ran 67 tests in 1.241s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

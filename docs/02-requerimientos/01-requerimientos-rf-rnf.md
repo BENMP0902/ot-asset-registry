@@ -45,6 +45,24 @@
 | RNF-06 | Mantenibilidad | Catálogo de tipos extensible sin modificar código (Open/Closed Principle) |
 | RNF-07 | Usabilidad | Interfaz en español, operable por un técnico sin capacitación extensa |
 
+## Criterios de aceptación
+
+### RF-04 — Listar/consultar activos con filtros
+
+| ID | Criterio verificable |
+|---|---|
+| CA-04.1 | Usuarios con permiso `assets.view_asset` (Administrador y Operador) acceden al listado; un anónimo es redirigido al login. El permiso se verifica también en la capa de servicios. |
+| CA-04.2 | El listado se filtra por texto (`q`, etiqueta o nombre, sin distinguir mayúsculas; se consideran solo los primeros 100 caracteres). |
+| CA-04.3 | El listado se filtra por estado (`estado`): `activos` (último movimiento Alta o Reubicación) o `baja` (último movimiento Baja). "Todos" incluye además los activos sin alta. |
+| CA-04.4 | El listado se filtra por tipo de activo (`tipo`). |
+| CA-04.5 | El listado se filtra por zona actual (`zona`): la zona destino del último movimiento (RF-12), nunca una zona del historial. Un activo dado de baja o sin alta no tiene zona actual y nunca aparece con este filtro. |
+| CA-04.6 | Los filtros se combinan con Y lógico. Una combinación válida sin coincidencias (por ejemplo, zona actual + `baja`) devuelve una lista vacía sin aviso: los avisos son solo para entrada inválida. |
+| CA-04.7 | Los selectores de tipo y de zona ofrecen todo el catálogo, ordenado por código o nombre, incluidas las entradas sin activos. |
+| CA-04.8 | Un valor de filtro inválido (no numérico, negativo, decimal, inexistente o fuera de rango, incluido un entero mayor a 64 bits) no produce error 500: la respuesta es 200, ese filtro se ignora, los demás filtros válidos se aplican y se muestra un aviso de texto fijo que nombra solo el campo. El aviso no reproduce el valor enviado, es idéntico para un identificador inexistente y para cualquier otro valor inválido, y no muestra trazas técnicas. |
+| CA-04.9 | El formulario muestra seleccionados los filtros válidos aplicados. |
+| CA-04.10 | El número de consultas a la base de datos por petición es constante: no crece con la cantidad de activos. |
+| CA-04.11 | Ningún dato mostrado (nombres de activos, zonas o tipos) se interpreta como HTML (anti-XSS). |
+
 ## Mapeo a estándares de seguridad
 
 - **RNF-01** → OWASP A03 (Injection), A07 (Identification and Authentication Failures).
