@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 
 from assets import services
-from assets.models import Asset, AssetStatus, MovementType, Zone
+from assets.models import Asset, AssetStatus,AssetType, MovementType, Zone
 
 from .helpers import make_catalog, make_user
 
@@ -156,3 +156,65 @@ class ServiceTests(TestCase):
         with self.assertNumQueries(1):
             rows = [(a.tag, a.asset_type.name, a.zone_code, a.last_movement_type) for a in qs]
         self.assertEqual(len(rows), 5)
+
+        # --- search_assets: tipo y zona actual (RF-04, Fase 2) ---
+
+    def tags(self, **filters):
+        """Etiquetas ordenadas que devuelve search_assets con los filtros dados (como Operador)."""
+        return sorted(a.tag for a in services.search_assets(user=self.operator, **filters))
+
+    def test_search_by_asset_type(self):
+        plc = AssetType.objects.create(name="PLC")                      # segundo tipo, creado aquí: make_catalog no se toca
+        self.register(tag="VFD-001")                                     # tipo del catálogo base
+        services.register_asset(user=self.admin_user, tag="PLC-001", name="PLC línea 1",
+                                asset_type=plc, zone=self.z1)
+        self.assertEqual(self.tags(asset_type=plc), ["PLC-001"])
+        self.assertEqual(self.tags(asset_type=self.asset_type), ["VFD-001"])
+
+    def test_search_by_zone_uses_current_zone_not_history(self):
+        # LA prueba clave de RF-04: detecta el error de filtrar por movements__to_zone
+        a = self.register(tag="A")                                       # A: Z1 -> Z2
+        services.relocate_asset(user=self.admin_user, asset=a, to_zone=self.z2)
+        b = self.register(tag="B")                                       # B: Z1 -> Z2 -> Z1
+        services.relocate_asset(user=self.admin_user, asset=b, to_zone=self.z2)
+        services.relocate_asset(user=self.admin_user, asset=b, to_zone=self.z1)
+        # Con el JOIN incorrecto, z1 devolvería A y B (y B repetido): ambos pasaron por Z1
+        self.assertEqual(self.tags(zone=self.z1), ["B"])
+        self.assertEqual(self.tags(zone=self.z2), ["A"])
+
+    def test_search_by_zone_excludes_decommissioned_assets(self):
+        retired = self.register(tag="BAJA")                              # alta en Z1 y luego baja
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Fin de vida útil")
+        self.register(tag="ACTIVO")
+        self.assertEqual(self.tags(zone=self.z1), ["ACTIVO"])           # CA-04.5: la baja no tiene zona actual
+
+    def test_search_by_zone_excludes_assets_without_checkin(self):
+        Asset.objects.create(tag="SIN-ALTA", name="x", asset_type=self.asset_type)   # sin movimientos
+        self.assertEqual(self.tags(zone=self.z1), [])
+        self.assertEqual(self.tags(zone=self.z2), [])
+
+    def test_search_filters_are_combined_with_and(self):
+        plc = AssetType.objects.create(name="PLC")
+        self.register(tag="UPS-001")                                     # tipo base, Z1: falla el tipo
+        services.register_asset(user=self.admin_user, tag="UPS-002", name="UPS 3 kVA",
+                                asset_type=plc, zone=self.z1)            # cumple todo
+        services.register_asset(user=self.admin_user, tag="UPS-003", name="UPS 3 kVA",
+                                asset_type=plc, zone=self.z2)            # falla la zona
+        services.register_asset(user=self.admin_user, tag="PLC-004", name="PLC",
+                                asset_type=plc, zone=self.z1)            # falla el texto
+        self.assertEqual(
+            self.tags(q="ups", asset_type=plc, zone=self.z1, status=services.STATUS_ACTIVE),
+            ["UPS-002"],
+        )
+        # Combinación válida sin coincidencias: lista vacía (CA-04.6), no un error
+        self.assertEqual(self.tags(zone=self.z1, status=services.STATUS_DECOMMISSIONED), [])
+
+    def test_search_assets_with_all_filters_runs_a_single_query(self):
+        for i in range(5):
+            self.register(tag=f"UPS-{i:03}")
+        # La llamada resuelve el permiso (consulta aparte, fuera de la medición)
+        qs = services.search_assets(user=self.operator, q="ups", status=services.STATUS_ACTIVE,
+                                    asset_type=self.asset_type, zone=self.z1)
+        with self.assertNumQueries(1):                                   # la subconsulta va DENTRO del mismo SELECT
+            rows = [(a.tag, a.asset_type.name, a.zone_code, a.last_movement_type) for a in qs]
+        self.assertEqual(len(rows), 5)    

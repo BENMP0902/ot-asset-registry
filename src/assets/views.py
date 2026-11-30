@@ -24,17 +24,24 @@ from .forms import AssetFilterForm, AssetRegisterForm, DecommissionForm, Relocat
 @permission_required("assets.view_asset", raise_exception=True)
 @require_http_methods(["GET"])
 def asset_list(request):
-    """RF-04: listado con búsqueda y filtro por estado. Una sola consulta para el estado."""
-    form = AssetFilterForm(request.GET or None)
-    form.is_valid()
-    # Tras validar, cleaned_data solo contiene los campos válidos: un "estado" desconocido
-    # desaparece y se ignora sin aviso, igual que antes del refactor.
+    """RF-04: listado filtrable por texto, tipo, zona actual y estado, con avisos de filtros inválidos."""
+    form = AssetFilterForm(request.GET or None)      # sin parámetros: formulario sin ligar, sin errores
+    form.is_valid()                                   # tras validar, cleaned_data solo tiene campos VÁLIDOS
     cleaned = form.cleaned_data if form.is_bound else {}
     q = cleaned.get("q", "")
     estado = cleaned.get("estado", "")
-    assets = services.search_assets(user=request.user, q=q, status=estado)
-    return render(request, "assets/asset_list.html", {"assets": assets, "q": q, "estado": estado})
-
+    tipo = cleaned.get("tipo")                        # instancia de AssetType o None
+    zona = cleaned.get("zona")                        # instancia de Zone o None
+    assets = services.search_assets(user=request.user, q=q, status=estado,
+                                    asset_type=tipo, zone=zona)
+    # Formulario de PRESENTACIÓN: sin ligar e inicializado solo con valores válidos.
+    # Así nunca se re-renderiza un valor inválido ni un error (que podría contener la entrada).
+    display_form = AssetFilterForm(initial={"q": q, "tipo": tipo, "zona": zona, "estado": estado})
+    return render(request, "assets/asset_list.html", {
+        "assets": assets,
+        "form": display_form,
+        "filter_warnings": form.warnings(),           # textos fijos; en el contexto y no en messages:
+    })                                                # un GET no debe escribir en la sesión
 
 @login_required
 @permission_required("assets.view_asset", raise_exception=True)
