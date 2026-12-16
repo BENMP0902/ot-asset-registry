@@ -13,11 +13,20 @@ y un usuario autenticado sin permiso recibe 403.
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import Http404
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from . import services
 from .forms import AssetFilterForm, AssetRegisterForm, DecommissionForm, RelocateForm
+from .models import Asset
+
+
+def _get_asset_or_404(*, user, pk):
+    try:
+        return services.get_asset(user=user, pk=pk)
+    except Asset.DoesNotExist as exc:
+        raise Http404("Activo no encontrado.") from exc
 
 
 @login_required
@@ -43,12 +52,13 @@ def asset_list(request):
         "filter_warnings": form.warnings(),           # textos fijos; en el contexto y no en messages:
     })                                                # un GET no debe escribir en la sesión
 
+
 @login_required
 @permission_required("assets.view_asset", raise_exception=True)
 @require_http_methods(["GET"])
 def asset_detail(request, pk):
     """Ficha del activo con su historial completo (ledger)."""
-    asset = get_object_or_404(services.assets_with_state(), pk=pk)    # 404 si no existe
+    asset = _get_asset_or_404(user=request.user, pk=pk)
     movements = asset.movements.select_related("from_zone", "to_zone", "performed_by")
     return render(request, "assets/asset_detail.html", {"asset": asset, "movements": movements})
 
@@ -74,11 +84,11 @@ def asset_register(request):
 
 
 @login_required
-@permission_required("assets.relocate_asset", raise_exception=True)
+@permission_required(("assets.view_asset", "assets.relocate_asset"), raise_exception=True)
 @require_http_methods(["GET", "POST"])
 def asset_relocate(request, pk):
     """UC-07: reubicación. El formulario solo pide destino y nota."""
-    asset = get_object_or_404(services.assets_with_state(), pk=pk)
+    asset = _get_asset_or_404(user=request.user, pk=pk)
     if request.method == "POST":
         form = RelocateForm(request.POST)
         if form.is_valid():
@@ -96,11 +106,11 @@ def asset_relocate(request, pk):
 
 
 @login_required
-@permission_required("assets.decommission_asset", raise_exception=True)
+@permission_required(("assets.view_asset", "assets.decommission_asset"), raise_exception=True)
 @require_http_methods(["GET", "POST"])
 def asset_decommission(request, pk):
     """UC-08: baja con motivo obligatorio. Exclusiva del Administrador."""
-    asset = get_object_or_404(services.assets_with_state(), pk=pk)
+    asset = _get_asset_or_404(user=request.user, pk=pk)
     if request.method == "POST":
         form = DecommissionForm(request.POST)
         if form.is_valid():
@@ -122,4 +132,5 @@ def asset_decommission(request, pk):
 @require_http_methods(["GET"])
 def anomalies(request):
     """RF-11: activos sin alta y dados de baja."""
-    return render(request, "assets/anomaly_report.html", {"report": services.anomaly_report()})
+    report = services.anomaly_report(user=request.user)
+    return render(request, "assets/anomaly_report.html", {"report": report})

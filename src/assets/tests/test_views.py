@@ -2,6 +2,10 @@
 Pruebas FUNCIONALES: el sistema visto desde HTTP, como lo usaría un navegador (o un atacante).
 """
 
+from unittest.mock import patch
+
+from django.contrib.auth.models import Permission
+from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
@@ -45,6 +49,77 @@ class ViewTests(TestCase):
     def test_logout_requires_post(self):
         self.assertEqual(self.operator_client.get(reverse("logout")).status_code, 405)
         self.assertRedirects(self.operator_client.post(reverse("logout")), reverse("login"))
+
+    # --- Autorización de lecturas (RF-10) ---
+
+    def test_read_views_protect_inventory(self):
+        asset = self.make_asset()
+        urls = [
+            reverse("assets:list"),
+            reverse("assets:detail", args=[asset.pk]),
+            reverse("assets:anomalies"),
+        ]
+        nobody = Client()
+        nobody.force_login(make_user("sin_grupo"))
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+                self.assertNotContains(nobody.get(url), asset.tag, status_code=403)
+                for client in (self.operator_client, self.admin_client):
+                    self.assertEqual(client.get(url).status_code, 200)
+
+    def test_read_views_respect_service_denial(self):
+        # El usuario pasa el decorador. La vista aún debe respetar la decisión del servicio.
+        pk = self.make_asset().pk
+        cases = [
+            ("detail", "get_asset", {"pk": pk}),
+            ("relocate", "get_asset", {"pk": pk}),
+            ("decommission", "get_asset", {"pk": pk}),
+            ("anomalies", "anomaly_report", {}),
+        ]
+        for view, service, kwargs in cases:
+            with self.subTest(view=view), patch.object(services, service, side_effect=PermissionDenied) as read:
+                response = self.admin_client.get(reverse(f"assets:{view}", kwargs=kwargs))
+                self.assertEqual(response.status_code, 403)
+                read.assert_called_once_with(user=self.admin_user, **kwargs)
+
+    def test_read_permission_alone_does_not_allow_movements(self):
+        asset = self.make_asset()
+        user = make_user("solo_lectura")
+        user.user_permissions.add(Permission.objects.get(
+            content_type__app_label="assets", codename="view_asset",
+        ))
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse("assets:detail", args=[asset.pk])), asset.tag)
+        for view, data in [("relocate", {"to_zone": self.z2.pk}), ("decommission", {"note": "Retiro"})]:
+            with self.subTest(view=view):
+                url = reverse(f"assets:{view}", args=[asset.pk])
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.assertEqual(asset.movements.count(), 1)
+
+    def test_movement_views_require_read_permission_before_get_or_post(self):
+        asset = self.make_asset()
+        user = make_user("solo_acciones")
+        user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="assets", codename__in=["relocate_asset", "decommission_asset"],
+        ))
+        self.assertTrue(user.has_perms(["assets.relocate_asset", "assets.decommission_asset"]))
+        self.assertFalse(user.has_perm("assets.view_asset"))
+        self.client.force_login(user)
+        for view, data in [("relocate", {"to_zone": self.z2.pk}), ("decommission", {"note": "Retiro"})]:
+            for pk in (asset.pk, asset.pk + 1):
+                with self.subTest(view=view, pk=pk):
+                    url = reverse(f"assets:{view}", args=[pk])
+                    self.assertNotContains(self.client.get(url), asset.tag, status_code=403)
+                    self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.assertEqual(asset.movements.count(), 1)
+
+    def test_authorized_views_return_404_for_missing_asset(self):
+        for view in ("detail", "relocate", "decommission"):
+            with self.subTest(view=view):
+                url = reverse(f"assets:{view}", args=[999])
+                self.assertEqual(self.admin_client.get(url).status_code, 404)
 
     # --- Alta ---
 

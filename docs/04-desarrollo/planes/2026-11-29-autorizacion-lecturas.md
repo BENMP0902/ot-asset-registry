@@ -1,7 +1,6 @@
-> BORRADOR — backlog, no aprobado. Sus preguntas se resuelven en su propio ciclo.
-# Plan: autorización en la capa de servicios para las lecturas (invariante 2)
+# RF-10 — Autorización de lecturas en los servicios
 
-Estado: **propuesta independiente para que Ben la apruebe**. Se ejecuta después de RF-04 y en su propia rama y commit.
+**Implementado y probado** en `feat/rf-10-autorizacion-lecturas`. La [bitácora del ciclo](../bitacora/2026-12-16-rf-10-autorizacion-lecturas.md) documenta la alternativa A, los permisos de los formularios y la validación. Se conserva a continuación la propuesta original como antecedente.
 
 ## 1. Objetivo y alcance
 - **Objetivo:** que ninguna lectura pública del servicio entregue datos sin verificar `assets.view_asset`. Hoy `assets_with_state()` y `anomaly_report()` (`/home/benmp/dev/ot-asset-registry/src/assets/services.py`, líneas 132–170) no reciben `user`, y las vistas `asset_detail`, `asset_relocate`, `asset_decommission` y `anomalies` (`/home/benmp/dev/ot-asset-registry/src/assets/views.py`, líneas 47–126) dependen solo de los decoradores.
