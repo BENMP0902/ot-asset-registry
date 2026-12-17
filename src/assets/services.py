@@ -134,7 +134,7 @@ def decommission_asset(*, user, asset, note):
 # Consultas: leen el estado derivado en UNA sola consulta
 # -----------------------------------------------------------------------------
 
-def assets_with_state():
+def _assets_with_state():
     """
     Activos anotados con su estado derivado, resuelto por la BD en una sola consulta.
 
@@ -161,18 +161,27 @@ def assets_with_state():
     )
 
 
+def assets_with_state(*, user):
+    """RF-10: autoriza la lectura antes de construir la consulta de inventario."""
+    _require_perm(user, "view_asset")
+    return _assets_with_state()
+
+
+def get_asset(*, user, pk):
+    """Devuelve el activo con su estado o lanza Asset.DoesNotExist tras autorizar."""
+    return assets_with_state(user=user).get(pk=pk)
+
+
 def search_assets(*, user, q="", status="", asset_type=None, zone=None):
     """
     RF-04: listado filtrado por texto, estado, tipo y zona actual (AND), en una sola consulta.
 
-    Verifica view_asset aquí y no solo en la vista: el servicio es la frontera de confianza
-    (invariante 2), y cualquier otra vista o comando que lo reutilice queda protegido.
+    assets_with_state verifica view_asset antes de aplicar los filtros.
 
     asset_type y zone llegan como INSTANCIAS ya validadas por el formulario, o None.
     El servicio nunca recibe texto crudo de la URL.
     """
-    _require_perm(user, "view_asset")
-    qs = assets_with_state()                         # no se modifica: otras vistas dependen de ella
+    qs = assets_with_state(user=user)
     if q:
         # icontains genera SQL parametrizado: el texto del usuario nunca se concatena al SQL
         qs = qs.filter(Q(tag__icontains=q) | Q(name__icontains=q))
@@ -198,14 +207,14 @@ def search_assets(*, user, q="", status="", asset_type=None, zone=None):
     return qs
 
 
-def anomaly_report():
+def anomaly_report(*, user):
     """
     RF-11: activos que requieren atención.
 
     "Activo operativo sin zona" no aparece porque es IMPOSIBLE por diseño: la restricción
     CHECK obliga a que todo CHECK_IN y RELOCATION tenga zona destino.
     """
-    qs = assets_with_state()
+    qs = assets_with_state(user=user)
     return {
         "sin_alta": qs.filter(last_movement_type__isnull=True),          # nunca tuvo CHECK_IN
         "dados_de_baja": qs.filter(last_movement_type=MovementType.DECOMMISSION),

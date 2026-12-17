@@ -94,12 +94,54 @@ class ServiceTests(TestCase):
 
     # --- Consultas ---
 
+    def assert_read_denied(self, read, **kwargs):
+        cases = [
+            ("sin usuario", None),
+            ("anónimo", AnonymousUser()),
+            ("sin grupo", make_user("sin_grupo")),
+            ("inactivo", make_user("inactivo", "Administrador", is_active=False)),
+        ]
+        for label, user in cases:
+            with self.subTest(label), self.assertRaises(PermissionDenied):
+                read(user=user, **kwargs)
+
+    def test_assets_with_state_requires_view_permission(self):
+        self.assert_read_denied(services.assets_with_state)
+
+    def test_anomaly_report_requires_view_permission(self):
+        self.assert_read_denied(services.anomaly_report)
+
+    def test_get_asset_requires_view_permission(self):
+        self.assert_read_denied(services.get_asset, pk=self.register().pk)
+
+    def test_get_asset_checks_permission_before_lookup(self):
+        user = make_user("sin_grupo")
+        self.assertFalse(user.has_perm("assets.view_asset"))  # deja los permisos en caché
+        with self.assertNumQueries(0), self.assertRaises(PermissionDenied):
+            services.get_asset(user=user, pk=999)
+        with self.assertRaises(Asset.DoesNotExist):
+            services.get_asset(user=self.operator, pk=999)
+
+    def test_get_asset_returns_annotated_asset_in_one_query(self):
+        asset = self.register()
+        services.relocate_asset(user=self.operator, asset=asset, to_zone=self.z2)
+        for user in (self.admin_user, self.operator):
+            with self.subTest(user=user.username):
+                self.assertTrue(user.has_perm("assets.view_asset"))
+                with self.assertNumQueries(1):
+                    result = services.get_asset(user=user, pk=asset.pk)
+                    self.assertEqual(result, asset)
+                    self.assertEqual(result.asset_type.name, self.asset_type.name)
+                    self.assertEqual(result.zone_code, self.z2.code)
+                    self.assertEqual(result.zone_name, self.z2.name)
+                    self.assertEqual(result.last_movement_type, MovementType.RELOCATION)
+
     def test_assets_with_state_runs_a_single_query(self):
         for i in range(5):
             self.register(tag=f"UPS-{i:03}")
         with self.assertNumQueries(1):                               # falla si aparece el N+1
             rows = [(a.tag, a.asset_type.name, a.zone_code, a.last_movement_type)
-                    for a in services.assets_with_state()]
+                    for a in services.assets_with_state(user=self.admin_user)]
         self.assertEqual(len(rows), 5)
         self.assertTrue(all(r[2] == "Z-A1" for r in rows))
 
@@ -109,7 +151,7 @@ class ServiceTests(TestCase):
         services.decommission_asset(user=self.admin_user, asset=retired, note="Fin de vida útil")
         Asset.objects.create(tag="SIN-ALTA", name="x", asset_type=self.asset_type)
 
-        report = services.anomaly_report()
+        report = services.anomaly_report(user=self.admin_user)
         self.assertEqual([a.tag for a in report["sin_alta"]], ["SIN-ALTA"])
         self.assertEqual([a.tag for a in report["dados_de_baja"]], ["BAJA"])
         self.assertNotIn(active.tag, [a.tag for a in report["sin_alta"]])

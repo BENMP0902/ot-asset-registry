@@ -7,7 +7,7 @@ El proyecto se desarrolla como proyecto integrador de **Aplicaciones de Ingenier
 [![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2.18-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/Tests-39%20passing-brightgreen)](#pruebas)
+[![Tests](https://img.shields.io/badge/Tests-77%20passing-brightgreen)](#pruebas)
 
 ---
 
@@ -106,7 +106,9 @@ El proyecto define dos grupos de autorización, creados mediante una migración 
 | Consultar reporte de anomalías | Sí | Sí |
 | Editar datos descriptivos desde Django Admin | Según permisos asignados | No |
 
-La autorización se verifica tanto en las vistas como en la capa de servicios. Ocultar una acción en la interfaz no se considera un control de seguridad suficiente: la operación vuelve a comprobar los permisos antes de modificar el estado del sistema.
+Las vistas y los servicios comprueban los permisos. Las consultas públicas de inventario requieren el argumento `user` y verifican `assets.view_asset` antes de consultar los activos. Para abrir o enviar un formulario de reubicación o baja se necesitan el permiso de lectura y el de la acción. Los servicios de escritura vuelven a verificar el permiso de la operación.
+
+Si falta un permiso, la aplicación responde con HTTP 403 incluso cuando el activo solicitado no existe. Solo quien tiene los permisos de la vista puede recibir un 404 por un activo inexistente. Los visitantes sin sesión se redirigen al inicio de sesión.
 
 El ledger es de solo lectura en Django Admin, incluso para el superusuario a través de la interfaz de administración del modelo.
 
@@ -289,7 +291,7 @@ El proyecto utiliza el framework de pruebas integrado de Django. Para ejecutar l
 python src/manage.py test assets
 ```
 
-La evidencia versionada en [`docs/05-pruebas/resultado-pruebas.txt`](docs/05-pruebas/resultado-pruebas.txt) registra **39 pruebas ejecutadas correctamente** (39/39, sin fallos) en el entorno de esa ejecución.
+La [evidencia de SQLite](docs/05-pruebas/resultado-pruebas.txt) registra **77 pruebas ejecutadas correctamente**. La [bitácora de RF-10](docs/04-desarrollo/bitacora/2026-12-16-rf-10-autorizacion-lecturas.md) recoge también la validación con PostgreSQL.
 
 La suite cubre, entre otros aspectos:
 
@@ -323,7 +325,7 @@ Estos controles reducen riesgos comunes, pero no sustituyen una revisión de seg
 
 **Estado: MVP académico en desarrollo.**
 
-El repositorio contiene una aplicación Django funcional para el flujo central de inventario y movimientos, junto con documentación de planeación, requerimientos y diseño. También incluye evidencia de una suite de 39 pruebas exitosas.
+El repositorio contiene una aplicación Django funcional para el flujo central de inventario y movimientos, junto con documentación de planeación, requerimientos, diseño y [pruebas](#pruebas).
 
 El alcance actual no debe confundirse con una plataforma OT integral. No se documentan como funcionalidades implementadas la integración con PLC/SCADA, descubrimiento automático de dispositivos, API pública, importación masiva, notificaciones, despliegue productivo automatizado ni alta disponibilidad. Estas capacidades requerirían diseño e implementación adicionales.
 

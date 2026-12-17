@@ -1,4 +1,4 @@
-Found 67 test(s).
+Found 77 test(s).
 Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
@@ -49,11 +49,16 @@ test_ledger_has_no_write_crud_permissions (assets.tests.test_roles.RolePermissio
 test_operator_permissions (assets.tests.test_roles.RolePermissionTests.test_operator_permissions) ... ok
 test_roles_exist (assets.tests.test_roles.RolePermissionTests.test_roles_exist) ... ok
 test_anomaly_report (assets.tests.test_services.ServiceTests.test_anomaly_report) ... ok
+test_anomaly_report_requires_view_permission (assets.tests.test_services.ServiceTests.test_anomaly_report_requires_view_permission) ... ok
 test_asset_without_checkin_cannot_move (assets.tests.test_services.ServiceTests.test_asset_without_checkin_cannot_move) ... ok
+test_assets_with_state_requires_view_permission (assets.tests.test_services.ServiceTests.test_assets_with_state_requires_view_permission) ... ok
 test_assets_with_state_runs_a_single_query (assets.tests.test_services.ServiceTests.test_assets_with_state_runs_a_single_query) ... ok
 test_decommission_requires_reason (assets.tests.test_services.ServiceTests.test_decommission_requires_reason) ... ok
 test_decommissioned_asset_cannot_move (assets.tests.test_services.ServiceTests.test_decommissioned_asset_cannot_move) ... ok
 test_duplicate_tag_is_rejected_on_tag_field (assets.tests.test_services.ServiceTests.test_duplicate_tag_is_rejected_on_tag_field) ... ok
+test_get_asset_checks_permission_before_lookup (assets.tests.test_services.ServiceTests.test_get_asset_checks_permission_before_lookup) ... ok
+test_get_asset_requires_view_permission (assets.tests.test_services.ServiceTests.test_get_asset_requires_view_permission) ... ok
+test_get_asset_returns_annotated_asset_in_one_query (assets.tests.test_services.ServiceTests.test_get_asset_returns_annotated_asset_in_one_query) ... ok
 test_operator_cannot_decommission (assets.tests.test_services.ServiceTests.test_operator_cannot_decommission) ... ok
 test_register_creates_asset_and_signed_checkin (assets.tests.test_services.ServiceTests.test_register_creates_asset_and_signed_checkin) ... ok
 test_register_is_atomic (assets.tests.test_services.ServiceTests.test_register_is_atomic) ... ok
@@ -85,20 +90,25 @@ test_asset_list_text_search_matches_tag_or_name (assets.tests.test_views.ViewTes
 test_asset_list_unknown_status_lists_all (assets.tests.test_views.ViewTests.test_asset_list_unknown_status_lists_all) ... ok
 test_asset_list_warning_does_not_echo_submitted_value (assets.tests.test_views.ViewTests.test_asset_list_warning_does_not_echo_submitted_value) ... ok
 test_asset_list_zone_filter_query_count_is_constant (assets.tests.test_views.ViewTests.test_asset_list_zone_filter_query_count_is_constant) ... ok
+test_authorized_views_return_404_for_missing_asset (assets.tests.test_views.ViewTests.test_authorized_views_return_404_for_missing_asset) ... ok
 test_decommission_requires_reason_then_succeeds (assets.tests.test_views.ViewTests.test_decommission_requires_reason_then_succeeds) ... ok
 test_detail_shows_actions_by_role (assets.tests.test_views.ViewTests.test_detail_shows_actions_by_role) ... ok
 test_logout_requires_post (assets.tests.test_views.ViewTests.test_logout_requires_post) ... ok
+test_movement_views_require_read_permission_before_get_or_post (assets.tests.test_views.ViewTests.test_movement_views_require_read_permission_before_get_or_post) ... ok
 test_operator_can_filter_asset_list (assets.tests.test_views.ViewTests.test_operator_can_filter_asset_list) ... ok
 test_operator_forced_browsing_gets_custom_403 (assets.tests.test_views.ViewTests.test_operator_forced_browsing_gets_custom_403) ... ok
 test_operator_relocates_and_sees_service_errors (assets.tests.test_views.ViewTests.test_operator_relocates_and_sees_service_errors) ... ok
 test_post_without_csrf_token_is_rejected (assets.tests.test_views.ViewTests.test_post_without_csrf_token_is_rejected) ... ok
+test_read_permission_alone_does_not_allow_movements (assets.tests.test_views.ViewTests.test_read_permission_alone_does_not_allow_movements) ... ok
+test_read_views_protect_inventory (assets.tests.test_views.ViewTests.test_read_views_protect_inventory) ... ok
+test_read_views_respect_service_denial (assets.tests.test_views.ViewTests.test_read_views_respect_service_denial) ... ok
 test_stored_xss_is_escaped (assets.tests.test_views.ViewTests.test_stored_xss_is_escaped) ... ok
 test_zone_name_is_escaped_in_filter_select (assets.tests.test_views.ViewTests.test_zone_name_is_escaped_in_filter_select) ... ok
 test_filter_form_truncates_q_to_100 (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_truncates_q_to_100) ... ok
 test_filter_form_unknown_status_is_excluded_from_cleaned_data (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_unknown_status_is_excluded_from_cleaned_data) ... ok
 
 ----------------------------------------------------------------------
-Ran 67 tests in 1.241s
+Ran 77 tests in 0.851s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

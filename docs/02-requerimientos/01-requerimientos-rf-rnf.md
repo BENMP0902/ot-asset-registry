@@ -63,6 +63,16 @@
 | CA-04.10 | El número de consultas a la base de datos por petición es constante: no crece con la cantidad de activos. |
 | CA-04.11 | Ningún dato mostrado (nombres de activos, zonas o tipos) se interpreta como HTML (anti-XSS). |
 
+### RF-10 — Permisos de consulta y operaciones por rol
+
+| ID | Criterio verificable |
+|---|---|
+| CA-10.1 | Administrador y Operador pueden consultar el listado, la ficha con historial y el reporte de anomalías. Sin sesión, la aplicación redirige al inicio de sesión. |
+| CA-10.2 | Los servicios públicos de lectura requieren `user` y comprueban `assets.view_asset` antes de consultar el inventario. Ante un usuario nulo, anónimo, inactivo o sin permiso lanzan `PermissionDenied`. |
+| CA-10.3 | Una cuenta autenticada sin los permisos necesarios recibe HTTP 403 tanto si existe el activo como si no. Con los permisos de la vista, un activo inexistente produce HTTP 404. |
+| CA-10.4 | Abrir o enviar los formularios de reubicación y baja exige lectura y el permiso de la operación. Si falta cualquiera de los dos, el historial permanece intacto. |
+| CA-10.5 | Ambos roles pueden reubicar. Solo el Administrador puede dar de alta o de baja. Los servicios de escritura verifican el permiso de cada operación. |
+
 ## Mapeo a estándares de seguridad
 
 - **RNF-01** → OWASP A03 (Injection), A07 (Identification and Authentication Failures).
