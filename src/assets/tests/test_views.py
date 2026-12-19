@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from assets import services
-from assets.models import Asset, AssetStatus, Zone
+from assets.models import Asset, AssetStatus, AssetType, Zone
 
 from .helpers import make_catalog, make_user
 
@@ -208,6 +208,59 @@ class ViewTests(TestCase):
 
     def test_anomaly_report_is_available_to_operator(self):
         self.assertEqual(self.operator_client.get(reverse("assets:anomalies")).status_code, 200)
+
+    # --- RF-11 ---
+
+    def test_report_shows_counts_and_links_for_both_roles(self):
+        orphan = Asset.objects.create(tag="SIN-ALTA", name="Bomba", asset_type=self.asset_type)
+        retired = self.make_asset("BAJA")
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Retiro")
+        self.make_asset("ACTIVO-SANO")
+        for client in (self.admin_client, self.operator_client):
+            response = client.get(reverse("assets:anomalies"))
+            self.assertContains(response, "Sin alta registrada (1)")
+            self.assertContains(response, "Datos incompletos (0)")
+            self.assertContains(response, "Dados de baja (1)")
+            self.assertNotContains(response, "ACTIVO-SANO")
+            for asset in (orphan, retired):
+                self.assertContains(response, reverse("assets:detail", args=[asset.pk]))
+
+    def test_report_identifies_missing_fields_and_keeps_link_readable(self):
+        blank_type = AssetType.objects.create(name=" ")
+        asset = Asset.objects.create(tag="  ", name="", asset_type=blank_type)
+        response = self.operator_client.get(reverse("assets:anomalies"))
+        self.assertContains(response, "Datos incompletos (1)")
+        self.assertContains(response, f"Activo #{asset.pk}")
+        self.assertContains(response, "Sin etiqueta")
+        self.assertContains(response, "Sin nombre")
+        self.assertContains(response, "Tipo sin nombre")
+        self.assertContains(response, reverse("assets:detail", args=[asset.pk]))
+
+    def test_report_escapes_asset_and_catalog_data(self):
+        marker = "<script>alert(1)</script>"
+        asset_type = AssetType.objects.create(name=marker)
+        Asset.objects.create(tag=marker, name="", asset_type=asset_type)
+        response = self.operator_client.get(reverse("assets:anomalies"))
+        self.assertNotContains(response, marker)
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_report_has_empty_states(self):
+        response = self.operator_client.get(reverse("assets:anomalies"))
+        self.assertContains(response, "Sin registros en esta categoría.", count=3)
+
+    def test_report_query_count_is_constant(self):
+        url = reverse("assets:anomalies")
+        counts = []
+        for batch in (range(1), range(1, 6)):
+            for i in batch:
+                Asset.objects.create(tag=f"SIN-{i}", name="", asset_type=self.asset_type)
+                asset = self.make_asset(f"BAJA-{i}")
+                services.decommission_asset(user=self.admin_user, asset=asset, note="Retiro")
+            with CaptureQueriesContext(connection) as queries:
+                response = self.operator_client.get(url)
+            self.assertEqual(response.status_code, 200)
+            counts.append(len(queries))
+        self.assertEqual(counts[0], counts[1])
 
     # --- Caracterización de RF-04 (q y estado) ---
     # Fijan el comportamiento ACTUAL antes del refactor a search_assets/AssetFilterForm:

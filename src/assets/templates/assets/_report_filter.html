@@ -1,0 +1,7 @@
+<a class="stat {{ tone }}" href="?categoria={{ key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+   aria-label="{{ label }} ({{ count }})" {% if category == key %}aria-current="true"{% endif %}>
+  <span>{{ label }}</span>
+  <strong>{{ count }}</strong>
+  <span class="tile"><svg aria-hidden="true"><use href="#i-{{ icon }}"/></svg></span>
+  {% if key and not count %}<small>Sin registros en esta categoría.</small>{% endif %}
+</a>

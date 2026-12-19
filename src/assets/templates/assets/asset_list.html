@@ -1,39 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Activos{% endblock %}
 {% block content %}
-  <h1>Activos</h1>
-
-  {# Avisos de filtros inválidos: solo textos FIJOS del servidor, nunca form.errors #}
+  {% include "assets/_hero.html" with heading="Inventario de activos" intro="Consulta los equipos registrados, su ubicación y su estado actual." only %}
   {% for warning in filter_warnings %}
-    <p class="msg warning">{{ warning }}</p>
+    <p class="msg warning" role="status">{{ warning }}</p>
   {% endfor %}
-
-  <form method="get" class="filters">
-    {# Los widgets de Django escapan value y el texto de cada <option> (anti-XSS) #}
-    {{ form.q.label_tag }} {{ form.q }}
-    {{ form.tipo.label_tag }} {{ form.tipo }}
-    {{ form.zona.label_tag }} {{ form.zona }}
-    {{ form.estado.label_tag }} {{ form.estado }}
-    <button type="submit">Filtrar</button>
-    <a href="{% url 'assets:list' %}">Limpiar filtros</a>
-  </form>
-
-  <table>
-    <thead>
-      <tr><th>Etiqueta</th><th>Nombre</th><th>Tipo</th><th>Zona actual</th><th>Estado</th></tr>
-    </thead>
-    <tbody>
-      {% for a in assets %}
-        <tr>
-          <td><a href="{% url 'assets:detail' a.pk %}">{{ a.tag }}</a></td>
-          <td>{{ a.name }}</td>
-          <td>{{ a.asset_type }}</td>
-          <td>{{ a.zone_code|default:"—" }}</td>
-          <td>{% include "assets/_status.html" with t=a.last_movement_type %}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="5" class="meta">No hay activos que coincidan.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <section class="panel">
+    <div class="bar">
+      <h2>Activos</h2><span class="count">{{ assets|length }}</span>
+      {% if perms.assets.register_checkin %}
+        <a class="btn push" href="{% url 'assets:register' %}"><svg aria-hidden="true"><use href="#i-add"/></svg>Alta de activo</a>
+      {% endif %}
+    </div>
+    <form method="get" class="filters" role="search">
+      {% for field in form %}<div>{{ field.label_tag }} {{ field }}</div>{% endfor %}
+      <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-find"/></svg>Filtrar</button>
+      <a class="secondary" href="{% url 'assets:list' %}">Limpiar filtros</a>
+    </form>
+    <table aria-label="Inventario">
+      <thead><tr><th>Etiqueta</th><th>Nombre</th><th>Tipo</th><th>Zona actual</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for a in assets %}
+          <tr>
+            {% include "assets/_identity.html" %}
+            <td data-label="Zona actual" class="code">{{ a.zone_code|default:"Sin zona" }}</td>
+            <td data-label="Estado">{% include "assets/_status.html" with t=a.last_movement_type %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty">No hay activos que coincidan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
 {% endblock %}

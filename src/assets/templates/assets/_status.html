@@ -1,2 +1,7 @@
-{# Fragmento reutilizable: traduce el último tipo de movimiento a una etiqueta de estado #}
-{% if t == "DECOMMISSION" %}<span class="badge off">Dado de baja</span>{% elif t %}<span class="badge on">Activo</span>{% else %}<span class="badge warn">Sin alta</span>{% endif %}
+{% if t == "DECOMMISSION" %}
+  <span class="badge off"><svg aria-hidden="true"><use href="#i-minus"/></svg>Dado de baja</span>
+{% elif t %}
+  <span class="badge on"><svg aria-hidden="true"><use href="#i-check"/></svg>Activo</span>
+{% else %}
+  <span class="badge warn"><svg aria-hidden="true"><use href="#i-warn"/></svg>Sin alta</span>
+{% endif %}

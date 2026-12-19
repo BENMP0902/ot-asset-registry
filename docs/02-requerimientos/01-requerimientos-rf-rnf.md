@@ -73,6 +73,27 @@
 | CA-10.4 | Abrir o enviar los formularios de reubicación y baja exige lectura y el permiso de la operación. Si falta cualquiera de los dos, el historial permanece intacto. |
 | CA-10.5 | Ambos roles pueden reubicar. Solo el Administrador puede dar de alta o de baja. Los servicios de escritura verifican el permiso de cada operación. |
 
+### RF-11 — Reporte de anomalías
+
+| ID | Criterio verificable |
+|---|---|
+| CA-11.1 | Administrador y Operador consultan el reporte. La vista y el servicio comprueban `assets.view_asset` conforme a RF-10. |
+| CA-11.2 | «Sin alta registrada» incluye todo activo sin un `CHECK_IN` en su historial, incluso si tiene otros movimientos. |
+| CA-11.3 | «Datos incompletos» incluye activos cuya etiqueta, nombre o nombre de tipo estén vacíos o contengan solo espacios en blanco. La descripción y las notas son opcionales. |
+| CA-11.4 | «Dados de baja» incluye activos cuyo último movimiento es `DECOMMISSION`. Las altas y reubicaciones exigen zona destino. Los activos sin movimientos y las bajas se muestran sin zona actual. |
+| CA-11.5 | Cada activo aparece una vez por categoría aplicable. Los contadores son independientes. Un activo operativo completo con alta registrada queda fuera del reporte. |
+| CA-11.6 | Cada categoría indica su cantidad y muestra un mensaje si está vacía. La tabla muestra un registro por equipo con sus categorías, enlace a la ficha, datos faltantes y zona actual. Si falta la etiqueta, se usa «Activo #» seguido de su identificador. |
+| CA-11.7 | La vista escapa el texto de los activos y del catálogo. La cantidad de consultas no crece con la cantidad de registros. El reporte es de solo lectura. |
+| CA-11.8 | El total cuenta activos únicos. Se puede combinar una categoría con texto por etiqueta, nombre, tipo y zona actual. Los filtros solo cambian las filas y el contador de resultados. |
+
+### RNF-07 — Visualización
+
+| ID | Criterio verificable |
+|---|---|
+| CA-07.1 | El usuario puede elegir Industrial, Ciberseguridad o Alto contraste desde el acceso y las vistas de activos sin perder filtros ni entradas de formulario. |
+| CA-07.2 | El navegador conserva la preferencia entre páginas si admite almacenamiento local. Sin JavaScript se usa Industrial y se mantienen las operaciones de inventario. |
+| CA-07.3 | Los estados usan texto además del color. En pantallas estrechas los valores de las tablas se acompañan de sus etiquetas. |
+
 ## Mapeo a estándares de seguridad
 
 - **RNF-01** → OWASP A03 (Injection), A07 (Identification and Authentication Failures).

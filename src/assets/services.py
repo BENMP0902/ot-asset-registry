@@ -15,7 +15,7 @@ Convención de errores:
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 
 from .models import Asset, AssetMovement, MovementType
 
@@ -209,13 +209,20 @@ def search_assets(*, user, q="", status="", asset_type=None, zone=None):
 
 def anomaly_report(*, user):
     """
-    RF-11: activos que requieren atención.
+    RF-11: cada categoría es independiente. Los campos opcionales no generan avisos.
 
-    "Activo operativo sin zona" no aparece porque es IMPOSIBLE por diseño: la restricción
-    CHECK obliga a que todo CHECK_IN y RELOCATION tenga zona destino.
+    CHECK_IN y RELOCATION exigen destino. Un activo sin zona está sin movimientos
+    o dado de baja. Además, un historial importado puede carecer de CHECK_IN.
     """
     qs = assets_with_state(user=user)
+    checkins = AssetMovement.objects.filter(asset=OuterRef("pk"), movement_type=MovementType.CHECK_IN)
+    # PostgreSQL interpreta \s según la configuración regional. Incluimos los
+    # espacios Unicode que str.strip() reconoce en formularios y plantillas.
+    blank = "^[\\s\x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$"
     return {
-        "sin_alta": qs.filter(last_movement_type__isnull=True),          # nunca tuvo CHECK_IN
+        "sin_alta": qs.filter(~Exists(checkins)),
+        "incompletos": qs.filter(
+            Q(tag__regex=blank) | Q(name__regex=blank) | Q(asset_type__name__regex=blank)
+        ),
         "dados_de_baja": qs.filter(last_movement_type=MovementType.DECOMMISSION),
     }

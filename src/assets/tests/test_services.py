@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 
 from assets import services
-from assets.models import Asset, AssetStatus,AssetType, MovementType, Zone
+from assets.models import Asset, AssetMovement, AssetStatus, AssetType, MovementType, Zone
 
 from .helpers import make_catalog, make_user
 
@@ -155,6 +155,56 @@ class ServiceTests(TestCase):
         self.assertEqual([a.tag for a in report["sin_alta"]], ["SIN-ALTA"])
         self.assertEqual([a.tag for a in report["dados_de_baja"]], ["BAJA"])
         self.assertNotIn(active.tag, [a.tag for a in report["sin_alta"]])
+
+    # --- RF-11: datos históricos que pueden llegar fuera del formulario de alta ---
+
+    def test_report_detects_missing_identity_even_with_a_zone(self):
+        unnamed_type = AssetType.objects.create(name="  ")
+        cases = [
+            ("", "Bomba", self.asset_type),
+            ("  ", "Sensor", self.asset_type),
+            ("UPS-01", "", self.asset_type),
+            ("UPS-02", " \t\n", self.asset_type),
+            ("UPS-03", "Conmutador", unnamed_type),
+            ("UPS-04", "\u00a0", self.asset_type),  # espacio indivisible al pegar datos
+        ]
+        incomplete = []
+        for tag, name, asset_type in cases:
+            asset = Asset.objects.create(tag=tag, name=name, asset_type=asset_type)
+            AssetMovement.objects.create(asset=asset, movement_type=MovementType.CHECK_IN,
+                                         to_zone=self.z1, performed_by=self.admin_user)
+            incomplete.append(asset)
+        report = services.anomaly_report(user=self.operator)
+        self.assertCountEqual(report["incompletos"], incomplete)
+        self.assertFalse(report["sin_alta"])
+        self.assertFalse(report["dados_de_baja"])
+
+    def test_report_excludes_complete_relocated_asset_without_description(self):
+        asset = self.register()
+        services.relocate_asset(user=self.operator, asset=asset, to_zone=self.z2)
+        report = services.anomaly_report(user=self.admin_user)
+        self.assertEqual(set(report), {"sin_alta", "incompletos", "dados_de_baja"})
+        for rows in report.values():
+            self.assertFalse(rows)
+
+    def test_report_checks_for_actual_checkin_even_with_multiple_movements(self):
+        asset = Asset.objects.create(tag="HIST", name="PLC", asset_type=self.asset_type)
+        for origin, destination in [(self.z1, self.z2), (self.z2, self.z1)]:
+            AssetMovement.objects.create(asset=asset, movement_type=MovementType.RELOCATION,
+                                         from_zone=origin, to_zone=destination, performed_by=self.operator)
+        report = services.anomaly_report(user=self.operator)
+        self.assertEqual(list(report["sin_alta"]), [asset])
+
+    def test_report_categories_are_independent_and_do_not_duplicate_assets(self):
+        orphan = Asset.objects.create(tag="", name="", asset_type=self.asset_type)
+        retired = self.register()
+        services.decommission_asset(user=self.admin_user, asset=retired, note="Retiro")
+        retired.name = " "
+        retired.save(update_fields=["name"])
+        report = services.anomaly_report(user=self.admin_user)
+        self.assertEqual(list(report["sin_alta"]), [orphan])
+        self.assertCountEqual(report["incompletos"], [orphan, retired])
+        self.assertEqual(list(report["dados_de_baja"]), [retired])
 
     # --- search_assets (RF-04) ---
 

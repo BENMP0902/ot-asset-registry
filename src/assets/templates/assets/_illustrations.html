@@ -1,0 +1,43 @@
+<svg viewBox="0 0 520 170" class="plant">
+<defs>
+<g id="tank"><path fill="var(--bg)" d="M0 0Q17-20 34 0V60H0Z"/><path d="M0 0h34M0 6h34M5 8v52M29 8v52M0 50h34"/><path stroke="var(--bright)" stroke-width="4" d="M1 16h32"/></g>
+<g id="tower"><path fill="var(--bg)" d="M0 100L6 0H22L28 100Z"/><path d="M3 -4h22v5H3zM1 22h26v6H1zM0 46h28v5H0zM10 0v100M14 0v100M10 5h4M10 11h4M10 17h4M10 33h4M10 39h4"/><path stroke="var(--bright)" stroke-width="5" d="M7 10h2M15 10h6M7 16h2M15 16h6"/></g>
+<g id="unit"><path fill="var(--bg)" d="M0 0h41v47H0zM-3 0v-4h47v4zM4 6h33v10H4zM4 24h33v23H4z"/><path d="M12 6v10m8-10v10m8-10v10M4 29h33M4 34h33M4 39h33"/></g>
+</defs>
+<g opacity=".5"><path d="M0 90h85V65h10V42h10V65h62v68M35 90V50H65V90M40 59h20m-20 9h20m-20 9h20M368 130V65h33v-9h33v71M450 145V80h70M460 80V45h9v35M475 80V50h9v30"/><path d="M49 82V17M43 24l6 -7 6 7M0 156h520" stroke-dasharray="4 5"/></g>
+<path d="M0 143H520M63 149H472M93 139H459M68 130v-20h73V84h85V61h100v4h-95v24h-84v27H75v14"/>
+<use href="#tower" x="175" y="28"/><use href="#tower" x="214" y="46"/><use href="#tank" x="84" y="79"/><use href="#tank" x="126" y="79"/>
+<path fill="var(--bg)" d="M163 139V96l46-22v22l46-22v22l46-22v65Z"/>
+<path d="M171 101h121v10H171zM171 115h120M176 121h31v18h-31zM216 121h31v18h-31zM256 121h31v18h-31zM183 101v10m14-10v10m14-10v10m14-10v10m14-10v10m14-10v10m14-10v10m14-10v10"/>
+<path d="M308 139V51h11v88M305 51h18M313 51V23m-5 11h10M315 80l38-37h39l24 22v74M369 43v96M392 44l-23 21M353 44l16 21M342 78h58m-58 6h58"/>
+<use href="#unit" x="290" y="92"/><use href="#unit" x="333" y="92"/><use href="#unit" x="376" y="92"/><use href="#tank" x="426" y="79"/>
+<path stroke="var(--bright)" d="M182 126h19M182 131h19M222 126h19M222 131h19M262 126h19M262 131h19M339 90h66"/>
+</svg>
+<svg viewBox="0 0 520 170" class="network">
+<defs><g id="node"><path fill="#0c2637" d="M0-15L14-7V7L0 15-14 7V-7Z"/><path stroke="var(--accent)" d="M-14-7L0 1 14-7M0 1V15"/></g></defs>
+<path d="M0 50H118L189 90H440L520 44M81 120H150L271 51H520M120 0L380 150H520M46 32L200 121H374L520 37M392 0L214 102H0M426 164L149 6M467 0L186 162M106 162L359 17H520" opacity=".63" stroke-dasharray="4 4"/>
+<path d="M0 83H102L179 39L262 86L157 146H75M267 85L355 35L443 85H520M267 85L365 141L465 84M352 35H436L520 85M157 146L71 96M272 85L173 85L147 70H80" stroke="var(--accent)" opacity=".68"/>
+<use href="#node" x="101" y="83"/><use href="#node" x="179" y="39"/><use href="#node" x="157" y="146"/><use href="#node" x="355" y="35"/><use href="#node" x="365" y="141"/><use href="#node" x="443" y="85"/>
+<circle cx="267" cy="85" r="73" stroke-dasharray="1 7"/><circle cx="267" cy="85" r="61" stroke-dasharray="40 9 5 10"/><circle cx="267" cy="85" r="49" fill="#0b2032" opacity=".95"/><path stroke="var(--accent)" stroke-width="2" fill="#0b3540" d="M267 52L294 62V83 Q294 104 267 118 Q240 104 240 83V62Z"/><path d="M260 81V75a7 7 0 0 1 14 0v6m-18 0h22v17h-22zM267 87v5" stroke="var(--accent)" stroke-width="2.3"/>
+<g fill="var(--bright)" stroke="none"><circle r="3" cx="132" cy="65"/><circle r="3" cx="208" cy="117"/><circle r="3" cx="321" cy="54"/><circle r="3" cx="400" cy="61"/><circle r="3" cx="418" cy="110"/></g></svg>
+<svg viewBox="0 0 520 170" class="schematic">
+  <defs>
+    <g id="terminal"><rect x="-6" y="-6" width="12" height="12" fill="var(--bg)"/><path d="M-4 4 4-4"/></g>
+    <g id="relay"><path d="M0 0v14m0 25v16m0-41L14 37"/><circle cy="14" r="3"/><circle cy="39" r="3"/></g>
+    <g id="lamp"><circle r="15"/><path d="M-10-10 10 10M-10 10 10-10"/></g>
+  </defs>
+  <g stroke-width="2.5">
+    <path d="M0 24h520M0 144h520M110 24v120M184 24v24m0 55v41M258 24v42m0 30v48M332 24v24m0 55v41M406 24v42m0 30v48"/>
+    <path stroke-dasharray="6 6" d="M160 81h48M308 81h48"/>
+    <path d="M0 81h110l26-26" stroke="var(--ink)"/>
+    <use href="#relay" x="184" y="48"/><use href="#relay" x="332" y="48"/>
+    <use href="#lamp" x="258" y="81"/><use href="#lamp" x="406" y="81"/>
+    <g stroke="var(--ink)">
+      <use href="#terminal" x="110" y="24"/><use href="#terminal" x="110" y="144"/>
+      <use href="#terminal" x="184" y="24"/><use href="#terminal" x="184" y="144"/>
+      <use href="#terminal" x="258" y="24"/><use href="#terminal" x="258" y="144"/>
+      <use href="#terminal" x="332" y="24"/><use href="#terminal" x="332" y="144"/>
+      <use href="#terminal" x="406" y="24"/><use href="#terminal" x="406" y="144"/>
+    </g>
+  </g>
+</svg>
