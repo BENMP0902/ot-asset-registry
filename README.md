@@ -7,7 +7,7 @@ El proyecto se desarrolla como proyecto integrador de **Aplicaciones de Ingenier
 [![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2.18-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/Tests-77%20passing-brightgreen)](#pruebas)
+[![Tests](https://img.shields.io/badge/Tests-92%20passing-brightgreen)](#pruebas)
 
 ---
 
@@ -45,17 +45,33 @@ La aplicación web incluye las siguientes capacidades en el código disponible:
 |---|---|---|
 | Inventario | Consulta del listado de activos | Implementada |
 | Búsqueda | Búsqueda textual por etiqueta o nombre | Implementada |
-| Estado | Filtro entre activos operativos y dados de baja | Implementado |
+| Filtros | Por tipo, zona actual y estado, combinables con la búsqueda | Implementados |
 | Detalle | Ficha de activo con su historial de movimientos | Implementada |
 | Alta | Registro de un activo junto con su movimiento inicial `CHECK_IN` | Implementada |
 | Reubicación | Movimiento entre zonas con origen calculado por el servidor | Implementada |
 | Baja | Registro de `DECOMMISSION` con motivo obligatorio | Implementada; restringida al Administrador |
-| Anomalías | Reporte de activos sin alta registrada y activos dados de baja | Implementado |
+| Anomalías | Reporte de activos sin alta, con datos incompletos o dados de baja | Implementado |
 | Catálogos | Administración de tipos de activo y zonas desde Django Admin | Implementada |
 | Acceso | Inicio y cierre de sesión, grupos y permisos diferenciados | Implementado |
 | Auditoría | Consulta del historial inmutable de movimientos | Implementada |
 
 La interfaz de usuario está construida con plantillas HTML renderizadas en el servidor (server-side rendering). La aplicación no expone una API REST en la implementación actual.
+
+### Temas de la interfaz
+
+El selector de la cabecera ofrece **Industrial** (predeterminado), **Ciberseguridad** (oscuro) y **Alto contraste** (texto ampliado, fondo negro y controles amarillos). Se puede cambiar de tema sin recargar la página. La preferencia se guarda en el navegador del equipo y se comparte entre las cuentas que usen ese perfil. Django Admin conserva su interfaz propia.
+
+Sin JavaScript se mantiene el tema Industrial y los filtros funcionan en el servidor. El navegador carga CSS, iconos y JavaScript locales. En desarrollo, `runserver` sirve estos archivos con `DEBUG=True`. Para despliegue se deben reunir con `python src/manage.py collectstatic --noinput` y servir el contenido de `staticfiles/` bajo `/static/`.
+
+### Reporte de anomalías
+
+Desde **Anomalías** (`/anomalias/`), Administrador y Operador pueden revisar tres grupos y abrir la ficha de cada activo.
+
+- **Sin alta registrada** incluye activos sin un movimiento `CHECK_IN`, aunque tengan otros movimientos.
+- **Datos incompletos** indica si falta la etiqueta, el nombre del activo o el nombre del tipo. Los espacios en blanco cuentan como datos ausentes. La descripción y las notas siguen siendo opcionales.
+- **Dados de baja** reúne los activos cuyo último movimiento es `DECOMMISSION`.
+
+Los grupos pueden coincidir. Por ejemplo, un activo sin etiqueta y sin movimientos figura en los dos primeros. El total lo cuenta una sola vez y la tabla muestra ambas categorías en una fila. Selecciona un contador para filtrar y combina la selección con una búsqueda por etiqueta, nombre, tipo o zona. Los contadores superiores conservan el total del reporte y el contador de la tabla indica las coincidencias. **Restablecer** quita ambos filtros. La consulta conserva intacto el historial.
 
 ### Flujo de trabajo de un activo
 
@@ -291,7 +307,7 @@ El proyecto utiliza el framework de pruebas integrado de Django. Para ejecutar l
 python src/manage.py test assets
 ```
 
-La [evidencia de SQLite](docs/05-pruebas/resultado-pruebas.txt) registra **77 pruebas ejecutadas correctamente**. La [bitácora de RF-10](docs/04-desarrollo/bitacora/2026-12-16-rf-10-autorizacion-lecturas.md) recoge también la validación con PostgreSQL.
+La [evidencia de SQLite](docs/05-pruebas/resultado-pruebas.txt) registra **92 pruebas ejecutadas correctamente**. La [bitácora de interfaz y RF-11](docs/04-desarrollo/bitacora/2026-12-18-temas-rf-11.md) recoge la validación con PostgreSQL y Chromium.
 
 La suite cubre, entre otros aspectos:
 
@@ -340,7 +356,7 @@ La documentación técnica y académica se organiza por fases del ciclo de vida 
 | [01 — Planeación](docs/01-planeacion/) | Definición del problema y plan del proyecto |
 | [02 — Requerimientos](docs/02-requerimientos/) | Requerimientos funcionales y no funcionales |
 | [03 — Diseño](docs/03-diseno/) | Casos de uso, diagrama de clases, modelo entidad-relación y arquitectura |
-| [04 — Desarrollo](docs/04-desarrollo/) | Espacio reservado para documentación de implementación |
+| [04 — Desarrollo](docs/04-desarrollo/) | Planes y bitácoras de implementación |
 | [05 — Pruebas](docs/05-pruebas/) | Resultados de ejecución de pruebas |
 | [06 — Entrega](docs/06-entrega/) | Espacio reservado para documentación de entrega |
 

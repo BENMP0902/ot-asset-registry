@@ -1,4 +1,4 @@
-Found 77 test(s).
+Found 92 test(s).
 Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
@@ -33,6 +33,12 @@ test_empty_filter_values_produce_no_warnings (assets.tests.test_forms.AssetFilte
 test_invalid_filters_produce_exact_fixed_warnings (assets.tests.test_forms.AssetFilterFormWarningTests.test_invalid_filters_produce_exact_fixed_warnings) ... ok
 test_nonexistent_id_gives_same_warning_as_any_invalid_value (assets.tests.test_forms.AssetFilterFormWarningTests.test_nonexistent_id_gives_same_warning_as_any_invalid_value) ... ok
 test_out_of_64bit_range_ids_are_invalid_without_exception (assets.tests.test_forms.AssetFilterFormWarningTests.test_out_of_64bit_range_ids_are_invalid_without_exception) ... ok
+test_missing_tag_has_accessible_identifier_in_inventory_and_detail (assets.tests.test_interface.InterfaceTests.test_missing_tag_has_accessible_identifier_in_inventory_and_detail) ... ok
+test_multiple_categories_share_one_row_and_link (assets.tests.test_interface.InterfaceTests.test_multiple_categories_share_one_row_and_link) ... ok
+test_report_combines_category_and_text_without_changing_counts (assets.tests.test_interface.InterfaceTests.test_report_combines_category_and_text_without_changing_counts) ... ok
+test_report_unknown_category_and_html_input_are_safe (assets.tests.test_interface.InterfaceTests.test_report_unknown_category_and_html_input_are_safe) ... ok
+test_theme_files_are_served_locally (assets.tests.test_interface.InterfaceTests.test_theme_files_are_served_locally) ... ok
+test_theme_picker_on_login_and_asset_pages (assets.tests.test_interface.InterfaceTests.test_theme_picker_on_login_and_asset_pages) ... ok
 test_asset_and_zone_with_history_are_protected (assets.tests.test_models.LedgerModelTests.test_asset_and_zone_with_history_are_protected) ... ok
 test_asset_without_movements_has_no_state (assets.tests.test_models.LedgerModelTests.test_asset_without_movements_has_no_state) ... ok
 test_bulk_update_and_delete_are_blocked (assets.tests.test_models.LedgerModelTests.test_bulk_update_and_delete_are_blocked) ... ok
@@ -65,6 +71,10 @@ test_register_is_atomic (assets.tests.test_services.ServiceTests.test_register_i
 test_register_requires_permission (assets.tests.test_services.ServiceTests.test_register_requires_permission) ... ok
 test_relocation_origin_is_derived_by_server (assets.tests.test_services.ServiceTests.test_relocation_origin_is_derived_by_server) ... ok
 test_relocation_to_current_zone_is_rejected (assets.tests.test_services.ServiceTests.test_relocation_to_current_zone_is_rejected) ... ok
+test_report_categories_are_independent_and_do_not_duplicate_assets (assets.tests.test_services.ServiceTests.test_report_categories_are_independent_and_do_not_duplicate_assets) ... ok
+test_report_checks_for_actual_checkin_even_with_multiple_movements (assets.tests.test_services.ServiceTests.test_report_checks_for_actual_checkin_even_with_multiple_movements) ... ok
+test_report_detects_missing_identity_even_with_a_zone (assets.tests.test_services.ServiceTests.test_report_detects_missing_identity_even_with_a_zone) ... ok
+test_report_excludes_complete_relocated_asset_without_description (assets.tests.test_services.ServiceTests.test_report_excludes_complete_relocated_asset_without_description) ... ok
 test_search_assets_by_status (assets.tests.test_services.ServiceTests.test_search_assets_by_status) ... ok
 test_search_assets_by_text (assets.tests.test_services.ServiceTests.test_search_assets_by_text) ... ok
 test_search_assets_requires_view_permission (assets.tests.test_services.ServiceTests.test_search_assets_requires_view_permission) ... ok
@@ -102,13 +112,18 @@ test_post_without_csrf_token_is_rejected (assets.tests.test_views.ViewTests.test
 test_read_permission_alone_does_not_allow_movements (assets.tests.test_views.ViewTests.test_read_permission_alone_does_not_allow_movements) ... ok
 test_read_views_protect_inventory (assets.tests.test_views.ViewTests.test_read_views_protect_inventory) ... ok
 test_read_views_respect_service_denial (assets.tests.test_views.ViewTests.test_read_views_respect_service_denial) ... ok
+test_report_escapes_asset_and_catalog_data (assets.tests.test_views.ViewTests.test_report_escapes_asset_and_catalog_data) ... ok
+test_report_has_empty_states (assets.tests.test_views.ViewTests.test_report_has_empty_states) ... ok
+test_report_identifies_missing_fields_and_keeps_link_readable (assets.tests.test_views.ViewTests.test_report_identifies_missing_fields_and_keeps_link_readable) ... ok
+test_report_query_count_is_constant (assets.tests.test_views.ViewTests.test_report_query_count_is_constant) ... ok
+test_report_shows_counts_and_links_for_both_roles (assets.tests.test_views.ViewTests.test_report_shows_counts_and_links_for_both_roles) ... ok
 test_stored_xss_is_escaped (assets.tests.test_views.ViewTests.test_stored_xss_is_escaped) ... ok
 test_zone_name_is_escaped_in_filter_select (assets.tests.test_views.ViewTests.test_zone_name_is_escaped_in_filter_select) ... ok
 test_filter_form_truncates_q_to_100 (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_truncates_q_to_100) ... ok
 test_filter_form_unknown_status_is_excluded_from_cleaned_data (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_unknown_status_is_excluded_from_cleaned_data) ... ok
 
 ----------------------------------------------------------------------
-Ran 77 tests in 0.851s
+Ran 92 tests in 1.385s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

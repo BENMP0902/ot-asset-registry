@@ -1,0 +1,8 @@
+<td data-label="Etiqueta">
+  <a class="asset-link" href="{% url 'assets:detail' a.pk %}">
+    <svg aria-hidden="true"><use href="#i-box"/></svg>{% include "assets/_tag.html" with asset=a only %}
+  </a>
+  {% if not a.tag.strip %}<small class="missing">Sin etiqueta</small>{% endif %}
+</td>
+<td data-label="Nombre">{% if a.name.strip %}{{ a.name }}{% else %}<span class="missing">Sin nombre</span>{% endif %}</td>
+<td data-label="Tipo" class="meta">{% if a.asset_type.name.strip %}{{ a.asset_type.name }}{% else %}<span class="missing">Tipo sin nombre</span>{% endif %}</td>

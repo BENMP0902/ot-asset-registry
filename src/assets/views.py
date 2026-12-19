@@ -131,6 +131,36 @@ def asset_decommission(request, pk):
 @permission_required("assets.view_asset", raise_exception=True)
 @require_http_methods(["GET"])
 def anomalies(request):
-    """RF-11: activos sin alta y dados de baja."""
+    """RF-11: altas ausentes, datos incompletos y bajas."""
     report = services.anomaly_report(user=request.user)
-    return render(request, "assets/anomaly_report.html", {"report": report})
+    category = request.GET.get("categoria", "")
+    if category not in report:
+        category = ""
+    query = request.GET.get("q", "").strip()[:100]
+    return render(request, "assets/anomaly_report.html", {
+        **_report_context(report, category, query),
+        "category": category,
+        "query": query,
+    })
+
+
+def _report_context(report, category, query):
+    """Una fila por activo. Los contadores siempre describen el reporte completo."""
+    by_pk = {}
+    for key, assets in report.items():
+        for asset in assets:
+            row = by_pk.setdefault(asset.pk, {"asset": asset, "categories": []})
+            row["categories"].append(key)
+
+    rows = []
+    needle = query.casefold()
+    for row in by_pk.values():
+        if category and category not in row["categories"]:
+            continue
+        asset = row["asset"]
+        fields = (asset.tag, asset.name, asset.asset_type.name, asset.zone_code, asset.zone_name)
+        if needle and not any(needle in value.casefold() for value in fields if value):
+            continue
+        rows.append(row)
+    rows.sort(key=lambda row: row["asset"].tag)
+    return {"report": report, "rows": rows, "total": len(by_pk)}

@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-  <h1>{{ title }}: {{ asset.tag }}</h1>
-  <p class="meta">{{ asset.name }} · Zona actual: {{ asset.zone_code|default:"—" }}</p>
-  {# No se pide zona de origen: el servidor la deriva del ledger #}
-  <form method="post" style="max-width:560px">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <div class="actions">
-      <button type="submit" {% if danger %}class="danger"{% endif %}>Confirmar</button>
-      <a href="{% url 'assets:detail' asset.pk %}">Cancelar</a>
-    </div>
-  </form>
+  <section class="panel editor">
+    <div class="eyebrow">Movimiento · {% include "assets/_tag.html" %}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ asset.name.strip|default:"Sin nombre" }} · Zona actual {{ asset.zone_code|default:"—" }}</p>
+    {% if danger %}<p class="msg warning">Al confirmar, el activo quedará fuera de operación y ya no admitirá movimientos.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <div class="actions">
+        <button type="submit" class="btn{% if danger %} danger{% endif %}">{% if danger %}Confirmar baja{% else %}Confirmar reubicación{% endif %}</button>
+        <a class="secondary" href="{% url 'assets:detail' asset.pk %}">Cancelar</a>
+      </div>
+    </form>
+  </section>
 {% endblock %}

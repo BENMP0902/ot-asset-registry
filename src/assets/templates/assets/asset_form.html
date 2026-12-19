@@ -1,14 +1,25 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-  <h1>{{ title }}</h1>
-  {# La validación del navegador (campos "required") es comodidad. La validación real ocurre en el servidor. #}
-  <form method="post" style="max-width:560px">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <div class="actions">
-      <button type="submit">Guardar</button>
-      <a href="{% url 'assets:list' %}">Cancelar</a>
-    </div>
-  </form>
+  <section class="panel editor">
+    <div class="eyebrow">Inventario</div>
+    <h1>{{ title }}</h1>
+    <p class="meta">Indica los datos del equipo y la zona donde inicia su historial.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="fields">
+        {% for field in form %}
+          <div>
+            {{ field.label_tag }} {% if not field.field.required %}<small class="meta">Opcional</small>{% endif %}
+            {{ field }} {{ field.errors }}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn">Guardar</button>
+        <a class="secondary" href="{% url 'assets:list' %}">Cancelar</a>
+      </div>
+    </form>
+  </section>
 {% endblock %}

@@ -6,8 +6,10 @@
 {% endcomment %}
 {% block title %}Formulario no verificado{% endblock %}
 {% block content %}
+  <section class="panel editor"><div class="eyebrow">Error 403</div>
   <h1>No se pudo verificar el formulario</h1>
   <p>Por seguridad, el formulario expiró o no se envió desde esta aplicación.
      Recarga la página e inténtalo de nuevo.</p>
   <p><a class="btn" href="{% url 'assets:list' %}">Volver al listado de activos</a></p>
+  </section>
 {% endblock %}
