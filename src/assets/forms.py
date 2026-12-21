@@ -21,6 +21,7 @@ from .services import STATUS_ACTIVE, STATUS_DECOMMISSIONED
 FILTER_WARNINGS = {
     "tipo": "El filtro «Tipo de activo» no es válido y se ignoró.",
     "zona": "El filtro «Zona actual» no es válido y se ignoró.",
+    "ultima_zona": "El filtro «Última zona conocida» no es válido y se ignoró.",
     "estado": "El filtro «Estado» no es válido y se ignoró.",
 }
 
@@ -60,25 +61,49 @@ class DecommissionForm(forms.Form):
     )
 
 
-class AssetFilterForm(forms.Form):
-    """
-    RF-04: filtros del listado (GET). Los nombres de campo son los parámetros de la query
-    string en español (q, estado) para no romper enlaces guardados; la vista los traduce
-    a los kwargs en inglés del servicio.
-    """
-
+class ReportFilterForm(forms.Form):
+    """Filtros compartidos. Se conservan los campos válidos al fallar otro."""
     QUERY_MAX_LENGTH = 100
 
-    # Sin max_length en el campo: un texto largo no debe invalidar el formulario,
-    # se recorta en clean_q (mismo comportamiento que antes del refactor).
     q = forms.CharField(
         label="Buscar", required=False,
         widget=forms.SearchInput(attrs={"maxlength": QUERY_MAX_LENGTH,
-                                        "placeholder": "Etiqueta o nombre"}),
+                                        "placeholder": "Etiqueta, nombre, tipo o zona"}),
+    )
+    ultima_zona = forms.ModelChoiceField(
+        label="Última zona conocida", required=False, queryset=Zone.objects.all(),
+        empty_label="Cualquier zona",
     )
 
-        # ModelChoiceField = lista blanca contra la BD: solo acepta ids que existen en el queryset.
-    # "abc", "-1", "1.5", "1 OR 1=1" o un id inexistente -> error de campo, nunca llegan al servicio.
+    def clean_q(self):
+        # Acotar la longitud limita el costo de la búsqueda. Recortar evita
+        # castigar al usuario por pegar un texto largo.
+        return self.cleaned_data["q"].strip()[: self.QUERY_MAX_LENGTH]
+
+    def warnings(self):
+        """Avisos fijos, uno por cada filtro inválido. Lista vacía si el formulario no está ligado."""
+        if not self.is_bound:                        # sin parámetros GET no hay nada que avisar
+            return []
+        # self.errors ejecuta la validación si aún no se hizo; solo leemos QUÉ campos fallaron,
+        # nunca el contenido del error (que podría contener la entrada)
+        return [text for field, text in FILTER_WARNINGS.items() if field in self.errors]
+
+
+class AssetFilterForm(ReportFilterForm):
+    """RF-04: filtros del inventario con parámetros GET en español."""
+    field_order = ["q", "tipo", "zona", "ultima_zona", "estado"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["q"].widget.attrs["placeholder"] = "Etiqueta o nombre"
+        if not self.is_bound:
+            # Una lectura del catálogo para ambos selectores en la página de resultados.
+            zones = [(zone.pk, str(zone)) for zone in self.fields["zona"].queryset]
+            for key in ("zona", "ultima_zona"):
+                field = self.fields[key]
+                field.choices = [("", field.empty_label), *zones]
+
+    # Los selectores solo aceptan identificadores del catálogo.
     tipo = forms.ModelChoiceField(
         label="Tipo de activo", required=False,
         queryset=AssetType.objects.all(),            # catálogo completo (CA-04.7), orden de Meta.ordering
@@ -94,16 +119,3 @@ class AssetFilterForm(forms.Form):
         label="Estado", required=False,
         choices=[("", "Todos"), (STATUS_ACTIVE, "Activos"), (STATUS_DECOMMISSIONED, "Dados de baja")],
     )
-
-    def clean_q(self):
-        # Acotar la longitud limita el costo del LIKE; recortar (y no rechazar) evita
-        # castigar al usuario por pegar un texto largo.
-        return self.cleaned_data["q"].strip()[: self.QUERY_MAX_LENGTH]
-
-    def warnings(self):
-        """Avisos fijos, uno por cada filtro inválido. Lista vacía si el formulario no está ligado."""
-        if not self.is_bound:                        # sin parámetros GET no hay nada que avisar
-            return []
-        # self.errors ejecuta la validación si aún no se hizo; solo leemos QUÉ campos fallaron,
-        # nunca el contenido del error (que podría contener la entrada)
-        return [text for field, text in FILTER_WARNINGS.items() if field in self.errors]   

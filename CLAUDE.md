@@ -52,10 +52,6 @@ y CIS Control 1. No es un sistema certificado para planta.
 
 ## Pendientes conocidos (backlog)
 
-- Paginacion
-- Filtro de ultima zona conocida.
-- Centralizar la subconsulta del "último movimiento" (`order_by("-timestamp", "-id")`), hoy
-  triplicada en `Asset.last_movement()`, `_assets_with_state()` y el `alias()` de `search_assets`.
 - Fase 6: LOGGING a archivo de eventos de seguridad (403, login fallido) con usuario e IP,
   pensado como fuente para Wazuh/SOC.
 - Adaptador de PostgreSQL y validación del despliegue con `DATABASE_URL`.

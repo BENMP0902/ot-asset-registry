@@ -45,7 +45,7 @@ main.wrap {padding-bottom:3rem}
 .meta,.code {color:var(--dim)}
 .code,.eyebrow,th {font-family:var(--mono)}
 .brand,.topbar,.topbar nav,.topbar nav a,.themes,.themes button,.account,.exit,.btn,
-.secondary,.back,.asset-link,.actions,.bar,.search,.badges,.badge,.footnote,.facts {
+.secondary,.back,.asset-link,.actions,.bar,.badges,.badge,.footnote,.facts {
   display:flex; align-items:center; gap:.55rem;
 }
 .topbar a,.btn,.secondary,.stat,.back,.asset-link {text-decoration:none}
@@ -121,14 +121,25 @@ header {background:var(--paper); border-bottom:1px solid var(--edge)}
 /* Consultas y tablas */
 .panel {overflow-wrap:anywhere}
 .bar,.filters,.footnote {padding:1.1rem 1.35rem}
-.bar,.actions,.facts,.search {flex-wrap:wrap; gap:.8rem}
+.bar,.actions,.facts {flex-wrap:wrap; gap:.8rem}
 .count {background:var(--bg); border:1px solid var(--edge); font-weight:600; color:var(--dim);
         border-radius:5px; font-size:.8rem; padding:.1rem .48rem}
-.search {margin-left:auto; gap:.5rem}
-.search input {width:16rem}
-.filters {display:grid; grid-template-columns:1.4fr 1fr 1fr .9fr auto auto; gap:.8rem;
+.filters {display:grid; grid-template-columns:1.3fr 1fr 1fr 1.2fr .9fr auto auto; gap:.8rem;
           align-items:end; border-top:1px solid var(--edge)}
 .filters div {min-width:0}
+.search {grid-template-columns:1.6fr 1fr auto auto}
+.mobile-sort {display:none}
+th a {display:inline-flex; gap:.4rem; align-items:center; text-decoration:none; min-height:2rem}
+th[aria-sort] a {color:var(--accent)}
+th a:hover {text-decoration:underline}
+.code small {display:block; margin-top:.25rem}
+.pagination,.pagination div {display:flex; align-items:center; flex-wrap:wrap; gap:.4rem}
+.pagination {padding:1rem 1.35rem; justify-content:space-between; font-size:.88rem;
+             border-top:1px solid var(--edge); color:var(--dim)}
+.pagination a,.pagination strong {display:grid; place-items:center; min-width:2.4rem; min-height:2.4rem;
+             border-radius:6px; padding:.3rem .6rem; text-decoration:none; border:1px solid var(--edge)}
+.pagination a:hover {background:var(--tint); border-color:var(--accent)}
+.pagination strong {color:var(--on-primary); background:var(--primary)}
 table {border-collapse:collapse; text-align:left; width:100%}
 th,td {border-top:1px solid var(--edge); padding:.8rem 1.2rem; font-size:.9rem; max-width:22rem}
 th {font-size:.73rem; letter-spacing:.07em; text-transform:uppercase; color:var(--dim); background:var(--bg)}
@@ -200,14 +211,13 @@ label ~ :is(input,select,textarea) {margin-top:.35rem}
   .tile {height:2rem; width:2rem}
   .tile svg {width:1.15rem}
   .stats {gap:.6rem}
-  .bar .search {margin:0; width:100%}
-  .search input {flex:auto}
 }
 @media(max-width:860px) {
   .account {margin-left:auto}
   .themes {order:5; width:100%; margin-bottom:.8rem}
   .themes button {flex:1; justify-content:center; min-height:2.4rem}
   .themes svg {display:block}
+  .mobile-sort {display:block}
   .filters,.stats {grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero {min-height:auto; grid-template-columns:60% 40%}
   .login {grid-template-columns:1fr; max-width:490px; margin:1.4rem auto}
@@ -215,7 +225,7 @@ label ~ :is(input,select,textarea) {margin-top:.35rem}
   .cover h2 {font-size:1.6rem; margin:.6rem 0}
   .cover p {font-size:.9rem}
   table,tbody,td {display:block}
-  thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  thead {display:none}
   tbody tr {display:grid; gap:.6rem; padding:1rem; border-top:1px solid var(--edge)}
   td,[data-theme="cyber"] td {border:0; max-width:none; padding:0}
   td[data-label] {display:grid; gap:0 .6rem; grid-template-columns:minmax(6rem,30%) minmax(0,1fr); align-items:center}
@@ -238,8 +248,11 @@ label ~ :is(input,select,textarea) {margin-top:.35rem}
   .stat small {font-size:.7rem}
   .stat strong {font-size:1.65rem}
   .stat .tile {grid-row:2; width:1.7rem; height:1.7rem}
-  .search input {width:100%}
-  .search :is(.secondary,.btn) {flex:1; padding-inline:.45rem}
+  .pagination,.pagination div {justify-content:center}
+  .pagination {padding:1rem .5rem}
+  .pagination div {gap:.25rem}
+  .pagination a,.pagination strong {min-width:2rem; padding:.25rem}
+  .pagination a[aria-label],.pagination div span {display:none}
   .bar,.filters,.summary,.footnote {padding:1rem}
   .bar h2 {font-size:1rem}
   .btn,.secondary {padding-inline:.7rem}

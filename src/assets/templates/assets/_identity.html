@@ -1,5 +1,5 @@
 <td data-label="Etiqueta">
-  <a class="asset-link" href="{% url 'assets:detail' a.pk %}">
+  <a class="asset-link" href="{% url 'assets:detail' a.pk %}{{ nav_suffix }}">
     <svg aria-hidden="true"><use href="#i-box"/></svg>{% include "assets/_tag.html" with asset=a only %}
   </a>
   {% if not a.tag.strip %}<small class="missing">Sin etiqueta</small>{% endif %}

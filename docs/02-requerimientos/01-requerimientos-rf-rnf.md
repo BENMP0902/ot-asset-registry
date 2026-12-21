@@ -23,7 +23,7 @@
 | RF-01 | Gestionar catálogo de tipos de activo (`AssetType`): crear, editar, consultar | Admin |
 | RF-02 | Gestionar zonas (`Zone`): CRUD | Admin |
 | RF-03 | Dar de alta un activo (`Asset`) → genera movimiento `CHECK_IN` | Admin |
-| RF-04 | Listar/consultar activos con filtros (tipo, zona, estado) | Admin + Operador |
+| RF-04 | Listar/consultar activos con filtros (tipo, zona actual, última zona conocida, estado) | Admin + Operador |
 | RF-05 | Editar datos descriptivos de un activo | Admin |
 | RF-06 | Registrar reubicación de activo entre zonas → movimiento `RELOCATION` | Admin + Operador |
 | RF-07 | Dar de baja un activo → movimiento `DECOMMISSION` | Solo Admin |
@@ -62,6 +62,9 @@
 | CA-04.9 | El formulario muestra seleccionados los filtros válidos aplicados. |
 | CA-04.10 | El número de consultas a la base de datos por petición es constante: no crece con la cantidad de activos. |
 | CA-04.11 | Ningún dato mostrado (nombres de activos, zonas o tipos) se interpreta como HTML (anti-XSS). |
+| CA-04.12 | La última zona conocida (`ultima_zona`) se deriva del movimiento más reciente con ubicación. Se usa el destino y, si falta, el origen. Un activo sin ubicación registrada queda fuera del filtro. |
+| CA-04.13 | La lista se pagina de 25 en 25 y admite orden ascendente y descendente por columna. Los empates se resuelven por identificador. Aplicar filtros u ordenar reinicia la página. |
+| CA-04.14 | El regreso desde la ficha recupera la consulta original, incluidos los filtros válidos, la página y el orden. Si la página ha dejado de existir se muestra la última disponible. |
 
 ### RF-10 — Permisos de consulta y operaciones por rol
 
@@ -85,6 +88,7 @@
 | CA-11.6 | Cada categoría indica su cantidad y muestra un mensaje si está vacía. La tabla muestra un registro por equipo con sus categorías, enlace a la ficha, datos faltantes y zona actual. Si falta la etiqueta, se usa «Activo #» seguido de su identificador. |
 | CA-11.7 | La vista escapa el texto de los activos y del catálogo. La cantidad de consultas no crece con la cantidad de registros. El reporte es de solo lectura. |
 | CA-11.8 | El total cuenta activos únicos. Se puede combinar una categoría con texto por etiqueta, nombre, tipo y zona actual. Los filtros solo cambian las filas y el contador de resultados. |
+| CA-11.9 | El reporte comparte los criterios CA-04.12 a CA-04.14. Al volver desde la ficha se recupera también la categoría elegida. Ordenar por categoría usa la primera insignia de la fila. |
 
 ### RNF-07 — Visualización
 

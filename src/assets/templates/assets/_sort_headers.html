@@ -1,0 +1,9 @@
+<thead>
+  <tr>
+    {% for col in headers %}
+      <th scope="col"{% if col.direction %} aria-sort="{{ col.direction }}"{% endif %}>
+        <a href="{% querystring params orden=col.next %}">{{ col.label }} <span aria-hidden="true">{% if col.direction == "ascending" %}↑{% elif col.direction == "descending" %}↓{% else %}↕{% endif %}</span></a>
+      </th>
+    {% endfor %}
+  </tr>
+</thead>

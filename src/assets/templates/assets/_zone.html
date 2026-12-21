@@ -1,0 +1,4 @@
+<td data-label="Zona actual" class="code">
+  {{ a.zone_code|default:"Sin zona" }}
+  {% if not a.zone_code and a.last_zone_code %}<small class="meta">Última: {{ a.last_zone_code }}</small>{% endif %}
+</td>

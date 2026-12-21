@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{% include "assets/_tag.html" %}{% endblock %}
 {% block content %}
-  <a class="back" href="{% url 'assets:list' %}"><svg aria-hidden="true"><use href="#i-back"/></svg>Volver al listado</a>
+  <a class="back" href="{{ back_url }}"><svg aria-hidden="true"><use href="#i-back"/></svg>{% if from_report %}Volver a anomalías{% else %}Volver al listado{% endif %}</a>
   <section class="panel summary">
     <div class="eyebrow">Ficha de activo</div>
     <h1>{% include "assets/_tag.html" %} · {{ asset.name.strip|default:"Sin nombre" }}</h1>
     <div class="facts">
       {% include "assets/_status.html" with t=asset.last_movement_type %}
       <span>Tipo · {{ asset.asset_type.name.strip|default:"Tipo sin nombre" }}</span>
-      <span><svg aria-hidden="true"><use href="#i-pin"/></svg> {{ asset.zone_code|default:"Sin zona actual" }}{% if asset.zone_name %} · {{ asset.zone_name }}{% endif %}</span>
+      <span><svg aria-hidden="true"><use href="#i-pin"/></svg> {{ asset.zone_code|default:"Sin zona actual" }}{% if asset.zone_name %} · {{ asset.zone_name }}{% elif asset.last_zone_code %} · Última zona conocida: {{ asset.last_zone_code }}{% endif %}</span>
     </div>
     {% if asset.description %}<p>{{ asset.description|linebreaksbr }}</p>{% endif %}
     {% if asset.last_movement_type and asset.last_movement_type != "DECOMMISSION" %}
       <div class="actions">
-        {% if perms.assets.relocate_asset %}<a class="btn" href="{% url 'assets:relocate' asset.pk %}">Reubicar <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
-        {% if perms.assets.decommission_asset %}<a class="secondary danger" href="{% url 'assets:decommission' asset.pk %}">Dar de baja</a>{% endif %}
+        {% if perms.assets.relocate_asset %}<a class="btn" href="{% url 'assets:relocate' asset.pk %}{{ nav_suffix }}">Reubicar <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+        {% if perms.assets.decommission_asset %}<a class="secondary danger" href="{% url 'assets:decommission' asset.pk %}{{ nav_suffix }}">Dar de baja</a>{% endif %}
       </div>
     {% endif %}
   </section>

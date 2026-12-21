@@ -1,0 +1,10 @@
+{% for field in form %}<div>{{ field.label_tag }} {{ field }}</div>{% endfor %}
+<div class="mobile-sort">
+  <label for="orden">Ordenar por</label>
+  <select name="orden" id="orden">
+    {% for col in headers %}
+      <option value="{{ col.key }}"{% if order == col.key %} selected{% endif %}>{{ col.label }} ↑</option>
+      <option value="-{{ col.key }}"{% if col.direction == "descending" %} selected{% endif %}>{{ col.label }} ↓</option>
+    {% endfor %}
+  </select>
+</div>

@@ -15,11 +15,17 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from . import services
-from .forms import AssetFilterForm, AssetRegisterForm, DecommissionForm, RelocateForm
+from .forms import AssetFilterForm, AssetRegisterForm, DecommissionForm, RelocateForm, ReportFilterForm
 from .models import Asset
+from .navigation import paginate, return_links
+
+
+def _redirect_to_detail(request, asset):
+    return redirect(reverse("assets:detail", args=[asset.pk]) + return_links(request)["nav_suffix"])
 
 
 def _get_asset_or_404(*, user, pk):
@@ -34,23 +40,18 @@ def _get_asset_or_404(*, user, pk):
 @require_http_methods(["GET"])
 def asset_list(request):
     """RF-04: listado filtrable por texto, tipo, zona actual y estado, con avisos de filtros inválidos."""
-    form = AssetFilterForm(request.GET or None)      # sin parámetros: formulario sin ligar, sin errores
-    form.is_valid()                                   # tras validar, cleaned_data solo tiene campos VÁLIDOS
-    cleaned = form.cleaned_data if form.is_bound else {}
-    q = cleaned.get("q", "")
-    estado = cleaned.get("estado", "")
-    tipo = cleaned.get("tipo")                        # instancia de AssetType o None
-    zona = cleaned.get("zona")                        # instancia de Zone o None
-    assets = services.search_assets(user=request.user, q=q, status=estado,
-                                    asset_type=tipo, zone=zona)
-    # Formulario de PRESENTACIÓN: sin ligar e inicializado solo con valores válidos.
-    # Así nunca se re-renderiza un valor inválido ni un error (que podría contener la entrada).
-    display_form = AssetFilterForm(initial={"q": q, "tipo": tipo, "zona": zona, "estado": estado})
+    form = AssetFilterForm(request.GET)
+    form.is_valid()
+    filters = form.cleaned_data
+    assets = services.search_assets(
+        user=request.user, q=filters.get("q", ""), status=filters.get("estado", ""),
+        asset_type=filters.get("tipo"), zone=filters.get("zona"), last_zone=filters.get("ultima_zona"),
+    )
+    nav = paginate(request, assets, filters)
     return render(request, "assets/asset_list.html", {
-        "assets": assets,
-        "form": display_form,
-        "filter_warnings": form.warnings(),           # textos fijos; en el contexto y no en messages:
-    })                                                # un GET no debe escribir en la sesión
+        **nav, "assets": nav["page"].object_list,
+        "form": AssetFilterForm(initial=filters), "filter_warnings": form.warnings(),
+    })
 
 
 @login_required
@@ -60,7 +61,7 @@ def asset_detail(request, pk):
     """Ficha del activo con su historial completo (ledger)."""
     asset = _get_asset_or_404(user=request.user, pk=pk)
     movements = asset.movements.select_related("from_zone", "to_zone", "performed_by")
-    return render(request, "assets/asset_detail.html", {"asset": asset, "movements": movements})
+    return render(request, "assets/asset_detail.html", {**return_links(request), "asset": asset, "movements": movements})
 
 
 @login_required
@@ -77,10 +78,10 @@ def asset_register(request):
                 form.add_error(None, exc)                # errores del servicio -> formulario
             else:
                 messages.success(request, f"Activo {asset.tag} dado de alta.")
-                return redirect("assets:detail", pk=asset.pk)   # patrón Post/Redirect/Get
+                return _redirect_to_detail(request, asset)   # patrón Post/Redirect/Get
     else:
         form = AssetRegisterForm()
-    return render(request, "assets/asset_form.html", {"form": form, "title": "Alta de activo"})
+    return render(request, "assets/asset_form.html", {**return_links(request), "form": form, "title": "Alta de activo"})
 
 
 @login_required
@@ -98,11 +99,11 @@ def asset_relocate(request, pk):
                 form.add_error(None, exc)
             else:
                 messages.success(request, f"Activo {asset.tag} reubicado.")
-                return redirect("assets:detail", pk=asset.pk)
+                return _redirect_to_detail(request, asset)
     else:
         form = RelocateForm()
     return render(request, "assets/movement_form.html",
-                  {"form": form, "asset": asset, "title": "Reubicar activo", "danger": False})
+                  {**return_links(request), "form": form, "asset": asset, "title": "Reubicar activo", "danger": False})
 
 
 @login_required
@@ -120,11 +121,11 @@ def asset_decommission(request, pk):
                 form.add_error(None, exc)
             else:
                 messages.warning(request, f"Activo {asset.tag} dado de baja.")
-                return redirect("assets:detail", pk=asset.pk)
+                return _redirect_to_detail(request, asset)
     else:
         form = DecommissionForm()
     return render(request, "assets/movement_form.html",
-                  {"form": form, "asset": asset, "title": "Dar de baja", "danger": True})
+                  {**return_links(request), "form": form, "asset": asset, "title": "Dar de baja", "danger": True})
 
 
 @login_required
@@ -136,31 +137,16 @@ def anomalies(request):
     category = request.GET.get("categoria", "")
     if category not in report:
         category = ""
-    query = request.GET.get("q", "").strip()[:100]
+    form = ReportFilterForm(request.GET)
+    form.is_valid()
+    filters = form.cleaned_data
+    query = filters.get("q", "")
+    last_zone = filters.get("ultima_zona")
+    rows = report.search(category=category, q=query, last_zone=last_zone)
+    counts = report.counts()
+    count = None if query or last_zone else counts[category or "total"]
+    nav = paginate(request, rows, {**filters, "categoria": category}, report=True, count=count)
     return render(request, "assets/anomaly_report.html", {
-        **_report_context(report, category, query),
-        "category": category,
-        "query": query,
+        **nav, "rows": nav["page"].object_list, "counts": counts, "category": category,
+        "query": query, "form": ReportFilterForm(initial=filters), "filter_warnings": form.warnings(),
     })
-
-
-def _report_context(report, category, query):
-    """Una fila por activo. Los contadores siempre describen el reporte completo."""
-    by_pk = {}
-    for key, assets in report.items():
-        for asset in assets:
-            row = by_pk.setdefault(asset.pk, {"asset": asset, "categories": []})
-            row["categories"].append(key)
-
-    rows = []
-    needle = query.casefold()
-    for row in by_pk.values():
-        if category and category not in row["categories"]:
-            continue
-        asset = row["asset"]
-        fields = (asset.tag, asset.name, asset.asset_type.name, asset.zone_code, asset.zone_name)
-        if needle and not any(needle in value.casefold() for value in fields if value):
-            continue
-        rows.append(row)
-    rows.sort(key=lambda row: row["asset"].tag)
-    return {"report": report, "rows": rows, "total": len(by_pk)}

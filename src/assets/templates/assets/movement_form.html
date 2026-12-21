@@ -11,7 +11,7 @@
       {{ form.as_div }}
       <div class="actions">
         <button type="submit" class="btn{% if danger %} danger{% endif %}">{% if danger %}Confirmar baja{% else %}Confirmar reubicación{% endif %}</button>
-        <a class="secondary" href="{% url 'assets:detail' asset.pk %}">Cancelar</a>
+        <a class="secondary" href="{% url 'assets:detail' asset.pk %}{{ nav_suffix }}">Cancelar</a>
       </div>
     </form>
   </section>
