@@ -103,8 +103,8 @@ class Asset(models.Model):
 
     def last_movement(self):
         """Último movimiento del activo, o None si no tiene ninguno (anomalía)."""
-        # "-id" desempata si dos movimientos comparten timestamp
-        return self.movements.order_by("-timestamp", "-id").first()
+        # AssetMovement.Meta.ordering también rige las subconsultas de inventario.
+        return self.movements.first()
 
     def current_zone(self):
         """Zona actual = destino del último movimiento. None si está de baja o sin movimientos."""

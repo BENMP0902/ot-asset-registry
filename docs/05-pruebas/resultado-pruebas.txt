@@ -1,4 +1,4 @@
-Found 92 test(s).
+Found 106 test(s).
 Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
@@ -47,6 +47,20 @@ test_decommission_sets_status_and_clears_zone (assets.tests.test_models.LedgerMo
 test_movement_cannot_be_deleted (assets.tests.test_models.LedgerModelTests.test_movement_cannot_be_deleted) ... ok
 test_movement_cannot_be_edited (assets.tests.test_models.LedgerModelTests.test_movement_cannot_be_edited) ... ok
 test_state_is_derived_from_last_movement (assets.tests.test_models.LedgerModelTests.test_state_is_derived_from_last_movement) ... ok
+test_invalid_last_zone_is_not_repeated_in_links (assets.tests.test_navigation.NavigationTests.test_invalid_last_zone_is_not_repeated_in_links) ... ok
+test_inventory_reads_zone_catalog_once_for_both_selectors (assets.tests.test_navigation.NavigationTests.test_inventory_reads_zone_catalog_once_for_both_selectors) ... ok
+test_last_zone_is_independent_of_current_and_history (assets.tests.test_navigation.NavigationTests.test_last_zone_is_independent_of_current_and_history) ... ok
+test_legacy_decommission_without_origin_uses_last_recorded_zone (assets.tests.test_navigation.NavigationTests.test_legacy_decommission_without_origin_uses_last_recorded_zone) ... ok
+test_out_of_range_and_invalid_parameters (assets.tests.test_navigation.NavigationTests.test_out_of_range_and_invalid_parameters) ... ok
+test_paging_is_stable_when_all_names_match (assets.tests.test_navigation.NavigationTests.test_paging_is_stable_when_all_names_match) ... ok
+test_relocate_redirect_keeps_navigation (assets.tests.test_navigation.NavigationTests.test_relocate_redirect_keeps_navigation) ... ok
+test_report_card_icons_use_local_symbols (assets.tests.test_navigation.NavigationTests.test_report_card_icons_use_local_symbols) ... ok
+test_report_keeps_global_counts_when_searching_and_paging (assets.tests.test_navigation.NavigationTests.test_report_keeps_global_counts_when_searching_and_paging) ... ok
+test_results_are_limited_by_database (assets.tests.test_navigation.NavigationTests.test_results_are_limited_by_database) ... ok
+test_return_never_uses_an_external_destination (assets.tests.test_navigation.NavigationTests.test_return_never_uses_an_external_destination) ... ok
+test_return_preserves_filters_order_page_and_origin (assets.tests.test_navigation.NavigationTests.test_return_preserves_filters_order_page_and_origin) ... ok
+test_search_is_literal_and_case_insensitive_in_both_lists (assets.tests.test_navigation.NavigationTests.test_search_is_literal_and_case_insensitive_in_both_lists) ... ok
+test_sort_whitelist_and_descending (assets.tests.test_navigation.NavigationTests.test_sort_whitelist_and_descending) ... ok
 test_assets_cannot_be_added_or_deleted_from_admin (assets.tests.test_roles.AdminReadOnlyTests.test_assets_cannot_be_added_or_deleted_from_admin) ... ok
 test_ledger_is_read_only_even_for_superuser (assets.tests.test_roles.AdminReadOnlyTests.test_ledger_is_read_only_even_for_superuser) ... ok
 test_administrator_permissions (assets.tests.test_roles.RolePermissionTests.test_administrator_permissions) ... ok
@@ -123,7 +137,7 @@ test_filter_form_truncates_q_to_100 (assets.tests.test_forms.AssetFilterFormTest
 test_filter_form_unknown_status_is_excluded_from_cleaned_data (assets.tests.test_forms.AssetFilterFormTests.test_filter_form_unknown_status_is_excluded_from_cleaned_data) ... ok
 
 ----------------------------------------------------------------------
-Ran 92 tests in 1.385s
+Ran 106 tests in 2.849s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

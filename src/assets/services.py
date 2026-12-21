@@ -13,9 +13,13 @@ Convención de errores:
 - ValidationError  -> la operación viola una regla   (la vista lo muestra en el formulario)
 """
 
+import re
+from collections.abc import Mapping
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 
 from .models import Asset, AssetMovement, MovementType
 
@@ -145,18 +149,25 @@ def _assets_with_state():
     Nombres de anotación distintos a los métodos del modelo (current_zone, current_status)
     a propósito: una anotación con el mismo nombre taparía el método.
     """
-    last = (
-        AssetMovement.objects
-        .filter(asset=OuterRef("pk"))                # correlación: "movimientos de ESTE activo"
-        .order_by("-timestamp", "-id")               # el más reciente primero (aprovecha el índice)
+    # Meta.ordering fija el último movimiento por fecha y desempata por id.
+    last = AssetMovement.objects.filter(asset=OuterRef("pk"))
+    # Una baja válida registra el origen. Si falta en datos antiguos, buscar
+    # hacia atrás el movimiento más reciente con una zona conocida.
+    known = last.exclude(to_zone=None, from_zone=None).annotate(
+        zone_pk=Coalesce("to_zone_id", "from_zone_id"),
+        code=Coalesce("to_zone__code", "from_zone__code"),
     )
     return (
-        Asset.objects
-        .select_related("asset_type")                # el tipo viene en el mismo JOIN
+        Asset.objects.select_related("asset_type")
+        .alias(
+            current_zone_pk=Subquery(last.values("to_zone_id")[:1]),
+            last_zone_pk=Subquery(known.values("zone_pk")[:1]),
+        )
         .annotate(
             last_movement_type=Subquery(last.values("movement_type")[:1]),
             zone_code=Subquery(last.values("to_zone__code")[:1]),
             zone_name=Subquery(last.values("to_zone__name")[:1]),
+            last_zone_code=Subquery(known.values("code")[:1]),
         )
     )
 
@@ -172,19 +183,30 @@ def get_asset(*, user, pk):
     return assets_with_state(user=user).get(pk=pk)
 
 
-def search_assets(*, user, q="", status="", asset_type=None, zone=None):
+def _text_filter(q, *fields):
+    """Búsqueda literal. En SQLite, LIKE ignora mayúsculas solo para ASCII."""
+    term = q[:100]
+    lookup = "icontains" if term.isascii() else "iregex"
+    if lookup == "iregex":
+        term = re.escape(term)
+    match = Q()
+    for field in fields:
+        match |= Q(**{f"{field}__{lookup}": term})
+    return match
+
+
+def search_assets(*, user, q="", status="", asset_type=None, zone=None, last_zone=None):
     """
-    RF-04: listado filtrado por texto, estado, tipo y zona actual (AND), en una sola consulta.
+    RF-04: listado filtrado por texto, estado, tipo, zona actual y última zona conocida (AND), en una sola consulta.
 
     assets_with_state verifica view_asset antes de aplicar los filtros.
 
-    asset_type y zone llegan como INSTANCIAS ya validadas por el formulario, o None.
+    asset_type, zone y last_zone llegan como INSTANCIAS ya validadas por el formulario, o None.
     El servicio nunca recibe texto crudo de la URL.
     """
     qs = assets_with_state(user=user)
     if q:
-        # icontains genera SQL parametrizado: el texto del usuario nunca se concatena al SQL
-        qs = qs.filter(Q(tag__icontains=q) | Q(name__icontains=q))
+        qs = qs.filter(_text_filter(q, "tag", "name"))
     if status == STATUS_ACTIVE:
         qs = qs.filter(last_movement_type__in=[MovementType.CHECK_IN, MovementType.RELOCATION])
     elif status == STATUS_DECOMMISSIONED:
@@ -193,18 +215,48 @@ def search_assets(*, user, q="", status="", asset_type=None, zone=None):
     if asset_type is not None:
         qs = qs.filter(asset_type=asset_type)        # FK directa, indexada automáticamente
     if zone is not None:
-        # Zona ACTUAL = destino del último movimiento (RF-12), NO "alguna vez estuvo en".
-        # filter(movements__to_zone=zone) sería el error clásico: zonas del historial y filas duplicadas.
-        last_zone = (
-            AssetMovement.objects
-            .filter(asset=OuterRef("pk"))            # movimientos de ESTE activo
-            .order_by("-timestamp", "-id")           # mismo desempate que last_movement() (deuda registrada en backlog)
-            .values("to_zone_id")[:1]                # solo el id de la zona del más reciente
-        )
-        # alias() (Django 3.2+) usa la expresión solo en el WHERE, sin agregarla al SELECT.
-        # Un activo dado de baja (to_zone NULL) o sin movimientos nunca coincide: NULL != pk.
-        qs = qs.alias(current_zone_pk=Subquery(last_zone)).filter(current_zone_pk=zone.pk)
+        qs = qs.filter(current_zone_pk=zone.pk)
+    if last_zone is not None:
+        qs = qs.filter(last_zone_pk=last_zone.pk)
     return qs
+
+
+class _AnomalyReport(Mapping):
+    """Mantiene la consulta por categoría y ofrece totales y filas sin cargar el inventario."""
+
+    groups = {
+        "sin_alta": Q(missing_checkin=True),
+        "incompletos": Q(incomplete=True),
+        "dados_de_baja": Q(last_movement_type=MovementType.DECOMMISSION),
+    }
+    any_group = groups["sin_alta"] | groups["incompletos"] | groups["dados_de_baja"]
+
+    def __init__(self, assets):
+        self.assets = assets
+
+    def __iter__(self):
+        return iter(self.groups)
+
+    def __len__(self):
+        return len(self.groups)
+
+    def __getitem__(self, key):
+        return self.assets.filter(self.groups[key])
+
+    def counts(self):
+        # Las condiciones se solapan. El total cuenta cada fila de Asset una sola vez.
+        return self.assets.aggregate(
+            total=Count("pk", filter=self.any_group),
+            **{key: Count("pk", filter=condition) for key, condition in self.groups.items()},
+        )
+
+    def search(self, *, category="", q="", last_zone=None):
+        qs = self.assets.filter(self.groups.get(category, self.any_group))
+        if last_zone is not None:
+            qs = qs.filter(last_zone_pk=last_zone.pk)
+        if q:
+            qs = qs.filter(_text_filter(q, "tag", "name", "asset_type__name", "zone_code", "zone_name"))
+        return qs
 
 
 def anomaly_report(*, user):
@@ -219,10 +271,7 @@ def anomaly_report(*, user):
     # PostgreSQL interpreta \s según la configuración regional. Incluimos los
     # espacios Unicode que str.strip() reconoce en formularios y plantillas.
     blank = "^[\\s\x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$"
-    return {
-        "sin_alta": qs.filter(~Exists(checkins)),
-        "incompletos": qs.filter(
-            Q(tag__regex=blank) | Q(name__regex=blank) | Q(asset_type__name__regex=blank)
-        ),
-        "dados_de_baja": qs.filter(last_movement_type=MovementType.DECOMMISSION),
-    }
+    return _AnomalyReport(qs.annotate(
+        missing_checkin=~Exists(checkins),
+        incomplete=Q(tag__regex=blank) | Q(name__regex=blank) | Q(asset_type__name__regex=blank),
+    ))

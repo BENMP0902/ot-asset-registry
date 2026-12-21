@@ -7,23 +7,23 @@
   {% endfor %}
   <section class="panel">
     <div class="bar">
-      <h2>Activos</h2><span class="count">{{ assets|length }}</span>
+      <h2>Activos</h2><span class="count">{{ page.paginator.count }}</span>
       {% if perms.assets.register_checkin %}
-        <a class="btn push" href="{% url 'assets:register' %}"><svg aria-hidden="true"><use href="#i-add"/></svg>Alta de activo</a>
+        <a class="btn push" href="{% url 'assets:register' %}{{ nav_suffix }}"><svg aria-hidden="true"><use href="#i-add"/></svg>Alta de activo</a>
       {% endif %}
     </div>
     <form method="get" class="filters" role="search">
-      {% for field in form %}<div>{{ field.label_tag }} {{ field }}</div>{% endfor %}
+      {% include "assets/_filter_fields.html" %}
       <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-find"/></svg>Filtrar</button>
       <a class="secondary" href="{% url 'assets:list' %}">Limpiar filtros</a>
     </form>
     <table aria-label="Inventario">
-      <thead><tr><th>Etiqueta</th><th>Nombre</th><th>Tipo</th><th>Zona actual</th><th>Estado</th></tr></thead>
+      {% include "assets/_sort_headers.html" %}
       <tbody>
         {% for a in assets %}
           <tr>
             {% include "assets/_identity.html" %}
-            <td data-label="Zona actual" class="code">{{ a.zone_code|default:"Sin zona" }}</td>
+            {% include "assets/_zone.html" %}
             <td data-label="Estado">{% include "assets/_status.html" with t=a.last_movement_type %}</td>
           </tr>
         {% empty %}
@@ -31,5 +31,6 @@
         {% endfor %}
       </tbody>
     </table>
+    {% include "assets/_pagination.html" %}
   </section>
 {% endblock %}

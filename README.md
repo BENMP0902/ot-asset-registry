@@ -7,7 +7,7 @@ El proyecto se desarrolla como proyecto integrador de **Aplicaciones de Ingenier
 [![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2.18-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/Tests-92%20passing-brightgreen)](#pruebas)
+[![Tests](https://img.shields.io/badge/Tests-106%20passing-brightgreen)](#pruebas)
 
 ---
 
@@ -45,7 +45,7 @@ La aplicación web incluye las siguientes capacidades en el código disponible:
 |---|---|---|
 | Inventario | Consulta del listado de activos | Implementada |
 | Búsqueda | Búsqueda textual por etiqueta o nombre | Implementada |
-| Filtros | Por tipo, zona actual y estado, combinables con la búsqueda | Implementados |
+| Filtros | Por tipo, zona actual, última zona conocida y estado, combinables con la búsqueda | Implementados |
 | Detalle | Ficha de activo con su historial de movimientos | Implementada |
 | Alta | Registro de un activo junto con su movimiento inicial `CHECK_IN` | Implementada |
 | Reubicación | Movimiento entre zonas con origen calculado por el servidor | Implementada |
@@ -56,6 +56,12 @@ La aplicación web incluye las siguientes capacidades en el código disponible:
 | Auditoría | Consulta del historial inmutable de movimientos | Implementada |
 
 La interfaz de usuario está construida con plantillas HTML renderizadas en el servidor (server-side rendering). La aplicación no expone una API REST en la implementación actual.
+
+### Navegación y ubicación
+
+El inventario y el reporte muestran **25 activos por página**. Pulsa el encabezado de una columna para ordenar y vuelve a pulsarlo para invertir el sentido. En móvil utiliza el selector **Ordenar por** y aplica la consulta. Al cambiar el orden o los filtros vuelves a la primera página. Desde la ficha, el enlace de regreso recupera la vista, los filtros, el orden y la página.
+
+**Zona actual** identifica dónde opera el equipo. **Última zona conocida** también permite localizar equipos retirados según su último registro de ubicación. Si una bomba se trasladó de A a B y se dio de baja, aparece al seleccionar B como última zona conocida y figura sin zona actual. Seleccionar A no la incluye.
 
 ### Temas de la interfaz
 
@@ -71,7 +77,7 @@ Desde **Anomalías** (`/anomalias/`), Administrador y Operador pueden revisar tr
 - **Datos incompletos** indica si falta la etiqueta, el nombre del activo o el nombre del tipo. Los espacios en blanco cuentan como datos ausentes. La descripción y las notas siguen siendo opcionales.
 - **Dados de baja** reúne los activos cuyo último movimiento es `DECOMMISSION`.
 
-Los grupos pueden coincidir. Por ejemplo, un activo sin etiqueta y sin movimientos figura en los dos primeros. El total lo cuenta una sola vez y la tabla muestra ambas categorías en una fila. Selecciona un contador para filtrar y combina la selección con una búsqueda por etiqueta, nombre, tipo o zona. Los contadores superiores conservan el total del reporte y el contador de la tabla indica las coincidencias. **Restablecer** quita ambos filtros. La consulta conserva intacto el historial.
+Los grupos pueden coincidir. Por ejemplo, un activo sin etiqueta y sin movimientos figura en los dos primeros. El total lo cuenta una sola vez y la tabla muestra ambas categorías en una fila. Selecciona un contador para filtrar y combina la selección con una búsqueda por etiqueta, nombre, tipo o zona. Los contadores superiores conservan el total del reporte y el contador de la tabla indica las coincidencias. Puedes añadir la última zona conocida a la consulta. **Restablecer** elimina todos los filtros y recupera el orden inicial. La consulta conserva intacto el historial.
 
 ### Flujo de trabajo de un activo
 
@@ -180,6 +186,7 @@ ot-asset-registry/
 │   │   ├── admin.py            # Configuración de Django Admin
 │   │   ├── forms.py            # Formularios y validación de entrada
 │   │   ├── models.py           # Entidades y ledger de movimientos
+│   │   ├── navigation.py       # Orden, paginación y enlaces de regreso
 │   │   ├── services.py         # Reglas y operaciones de negocio
 │   │   ├── urls.py             # Rutas de la aplicación
 │   │   └── views.py            # Vistas HTTP
@@ -307,7 +314,7 @@ El proyecto utiliza el framework de pruebas integrado de Django. Para ejecutar l
 python src/manage.py test assets
 ```
 
-La [evidencia de SQLite](docs/05-pruebas/resultado-pruebas.txt) registra **92 pruebas ejecutadas correctamente**. La [bitácora de interfaz y RF-11](docs/04-desarrollo/bitacora/2026-12-18-temas-rf-11.md) recoge la validación con PostgreSQL y Chromium.
+La [evidencia de SQLite](docs/05-pruebas/resultado-pruebas.txt) registra **106 pruebas ejecutadas correctamente**. La [bitácora de la etapa 3](docs/04-desarrollo/bitacora/2026-12-18-etapa-3.md) recoge la validación con PostgreSQL y Chromium y la comparación de rendimiento. Para repetir la medición opcional con 10.000 activos en la base de pruebas, ejecuta `python src/manage.py test assets.benchmarks`.
 
 La suite cubre, entre otros aspectos:
 

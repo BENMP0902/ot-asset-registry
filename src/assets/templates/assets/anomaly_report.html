@@ -3,44 +3,46 @@
 {% block content %}
   {% include "assets/_hero.html" with heading="Reporte de anomalías" intro="Revisa la trazabilidad y los datos de identificación de los equipos." only %}
   <nav class="stats" aria-label="Filtrar anomalías">
-    {% include "assets/_report_filter.html" with label="Activos reportados" key="" count=total tone="all" icon="layers" %}
-    {% include "assets/_report_filter.html" with label="Sin alta registrada" key="sin_alta" count=report.sin_alta|length tone="warn" icon="warn" %}
-    {% include "assets/_report_filter.html" with label="Datos incompletos" key="incompletos" count=report.incompletos|length tone="partial" icon="file" %}
-    {% include "assets/_report_filter.html" with label="Dados de baja" key="dados_de_baja" count=report.dados_de_baja|length tone="off" icon="minus" %}
+    {% include "assets/_report_filter.html" with label="Activos reportados" key="" count=counts.total tone="all" icon="layers" %}
+    {% include "assets/_report_filter.html" with label="Sin alta registrada" key="sin_alta" count=counts.sin_alta tone="warn" icon="warn" %}
+    {% include "assets/_report_filter.html" with label="Datos incompletos" key="incompletos" count=counts.incompletos tone="partial" icon="file" %}
+    {% include "assets/_report_filter.html" with label="Dados de baja" key="dados_de_baja" count=counts.dados_de_baja tone="off" icon="minus" %}
   </nav>
+  {% for warning in filter_warnings %}
+    <p class="msg warning" role="status">{{ warning }}</p>
+  {% endfor %}
   <section class="panel">
     <div class="bar">
       <h2>{% if category == "sin_alta" %}Sin alta registrada{% elif category == "incompletos" %}Datos incompletos{% elif category == "dados_de_baja" %}Dados de baja{% else %}Activos reportados{% endif %}</h2>
-      <span class="count">{{ rows|length }}</span>
-      <form method="get" class="search" role="search">
-        {% if category %}<input type="hidden" name="categoria" value="{{ category }}">{% endif %}
-        <input type="search" name="q" value="{{ query }}" maxlength="100" aria-label="Buscar en el reporte" placeholder="Etiqueta, nombre, tipo o zona">
-        <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-find"/></svg>Buscar</button>
-        <a class="secondary" href="{% url 'assets:anomalies' %}">Restablecer</a>
-      </form>
+      <span class="count">{{ page.paginator.count }}</span>
     </div>
+    <form method="get" class="filters search" role="search">
+      {% if category %}<input type="hidden" name="categoria" value="{{ category }}">{% endif %}
+      {% include "assets/_filter_fields.html" %}
+      <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-find"/></svg>Buscar</button>
+      <a class="secondary" href="{% url 'assets:anomalies' %}">Restablecer</a>
+    </form>
     <table aria-label="Activos reportados">
-      <thead><tr><th>Etiqueta</th><th>Nombre</th><th>Tipo</th><th>Categoría</th><th>Zona actual</th></tr></thead>
+      {% include "assets/_sort_headers.html" %}
       <tbody>
-        {% for row in rows %}
-          {% with a=row.asset %}
+        {% for a in rows %}
           <tr>
             {% include "assets/_identity.html" %}
             <td data-label="Categoría">
               <div class="badges">
-                {% if "sin_alta" in row.categories %}<span class="badge warn"><svg aria-hidden="true"><use href="#i-warn"/></svg>Sin alta</span>{% endif %}
-                {% if "incompletos" in row.categories %}<span class="badge partial"><svg aria-hidden="true"><use href="#i-file"/></svg>Incompleto</span>{% endif %}
-                {% if "dados_de_baja" in row.categories %}<span class="badge off"><svg aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>{% endif %}
+                {% if a.missing_checkin %}<span class="badge warn"><svg aria-hidden="true"><use href="#i-warn"/></svg>Sin alta</span>{% endif %}
+                {% if a.incomplete %}<span class="badge partial"><svg aria-hidden="true"><use href="#i-file"/></svg>Incompleto</span>{% endif %}
+                {% if a.last_movement_type == "DECOMMISSION" %}<span class="badge off"><svg aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>{% endif %}
               </div>
             </td>
-            <td data-label="Zona actual" class="code">{{ a.zone_code|default:"Sin zona" }}</td>
+            {% include "assets/_zone.html" %}
           </tr>
-          {% endwith %}
         {% empty %}
-          <tr><td colspan="5" class="empty">{% if query or category %}No hay coincidencias para estos filtros.{% else %}No hay anomalías registradas.{% endif %}</td></tr>
+          <tr><td colspan="5" class="empty">{% if query or category or form.ultima_zona.value %}No hay coincidencias para estos filtros.{% else %}No hay anomalías registradas.{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+    {% include "assets/_pagination.html" %}
     <p class="footnote"><svg aria-hidden="true"><use href="#i-info"/></svg>Un activo puede tener varias categorías. El total cuenta cada equipo una sola vez.</p>
   </section>
 {% endblock %}
